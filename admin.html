@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0b1020">
+  <title>لوحة الإدارة — UniMap</title>
+  <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <header class="bar glass">
+    <div class="bar__brand"><span id="brand" class="brand">U</span><div><b>لوحة الإدارة</b><small id="tenantName">UniMap</small></div></div>
+    <div class="bar__actions">
+      <label class="field field--inline"><span>الجامعة</span>
+        <select id="tenantSelect" aria-label="اختيار الجامعة"></select></label>
+      <span id="dirtyCount" class="pill" hidden></span>
+      <button id="btnReset" class="btn" type="button">تراجع عن التعديلات</button>
+      <button id="btnExport" class="btn btn--primary" type="button">⬇ تصدير ملف JSON</button>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="notice glass">
+      ℹ️ لا يوجد خادم أو تسجيل دخول حالياً: التعديلات تُحفظ كمسودة في هذا المتصفح فقط، ثم تُصدَّر كملف JSON تستبدل به
+      <code id="targetFile">data/tenants/&lt;id&gt;.json</code>. لا تنشر هذه الصفحة للعموم.
+    </div>
+    <div id="draftNotice" class="notice notice--warn glass" hidden>تم استرجاع مسودة تعديلات غير مُصدّرة لهذه الجامعة.</div>
+
+    <section class="panel glass">
+      <h2>1) خطة الجامعة</h2>
+      <p class="muted">«كل الحرم» تفتح كل الميزات لكل البنايات وتتجاهل إعدادات البنايات. التوجيه الخارجي مجاني دائماً في كل الحالات.</p>
+      <div class="seg" role="group" aria-label="خطة الجامعة">
+        <button type="button" class="seg__opt" data-plan="per_college">حسب الكلية (per_college)</button>
+        <button type="button" class="seg__opt" data-plan="campus_wide">كل الحرم (campus_wide)</button>
+      </div>
+    </section>
+
+    <section class="panel glass">
+      <h2>2) البنايات والاشتراكات</h2>
+      <div id="planBanner" class="banner" hidden>⚡ خطة «كل الحرم» فعّالة: كل الميزات مفعّلة للجميع، والإعدادات أدناه (المحفوظة) لا تُطبَّق حتى تعود الخطة إلى «حسب الكلية».</div>
+      <div id="buildings" class="cards"></div>
+    </section>
+
+    <section class="panel glass">
+      <h2>3) مولّد الباركود (QR)</h2>
+      <p class="muted">يولّد رابطاً مباشراً <code>?tenant=…&amp;start=…&amp;to=…</code> داخل ملصق جاهز للطباعة.</p>
+      <div class="qr">
+        <div class="qr__form">
+          <label class="field"><span>نقطة البداية (مكان الملصق) <code>start</code></span><select id="qrStart"></select></label>
+          <label class="field"><span>الوجهة (اختياري) <code>to</code></span><select id="qrTo"></select></label>
+          <label class="field"><span>عنوان الموقع (الرابط الأساسي)</span><input id="qrBase" type="url" dir="ltr" placeholder="https://example.com/"></label>
+          <div class="field"><span>الرابط الناتج</span>
+            <div class="urlbox"><input id="qrUrl" type="text" dir="ltr" readonly><button id="btnCopy" class="btn" type="button">نسخ</button></div></div>
+          <p id="qrWarn" class="warn" hidden></p>
+          <button id="btnPng" class="btn btn--primary" type="button">⬇ تحميل PNG للطباعة</button>
+          <small class="muted">الدقة 1240×1754 بكسل، مستوى تصحيح أخطاء عالٍ (H). اختبر المسح قبل الطباعة.</small>
+        </div>
+        <div class="qr__preview"><canvas id="qrCanvas" width="1240" height="1754" aria-label="معاينة الملصق"></canvas></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast glass" role="status" hidden></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+  <script src="js/features.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

@@ -29,6 +29,7 @@
 | `js/` | `features.js` (الميزات)، `router.js` (Dijkstra)، `map.js` (Leaflet)، `app.js` (الواجهة) — بدون أدوات بناء |
 | `data/tenants/` | ملف JSON لكل جامعة؛ `uok-demo.json` بيانات وهمية للتجربة |
 | `index.html`, `serve.js` | صفحة التطبيق وخادم التطوير المحلي (`node serve.js`) |
+| `admin.html`, `css/admin.css`, `js/admin.js` | لوحة الإدارة ومولّد QR (أداة محلية بلا تسجيل دخول؛ تصدّر JSON ولا تحفظ على خادم) |
 | `manifest.json`, `sw.js`, `js/pwa.js` | PWA/الكاش (ارفع `VERSION` في `sw.js` عند كسر التوافق) |
 | `tools/` | `tenant-tools.js` (validate/weights) و`make-icons.js` — شغّل `validate` بعد أي تعديل على ملف جامعة |
 | `PROGRESS.md` | خطة المشروع كقائمة مهام وحالة التقدم |
@@ -44,6 +45,7 @@
 - `info.university_plan`: `campus_wide` | `per_college`.
 - لكل بناية: `subscription_status` (`active`/`free`/`locked`)، `expires_at`، `features` (routing, indoor_floors, announcements, links, staff_directory, events)، `floors[].rooms[]`، `entrance_node`.
 - `buildings[].slug`: اسم قصير لروابط QR (`?start=main_gate&to=cs_college`).
+- `data/tenants/index.json`: سجل الجامعات (id + name) تقرؤه لوحة الإدارة؛ **سجّل فيه كل جامعة جديدة**.
 - `info.accent_color`: لون الهوية (كان `primary_color`)، والجامعة تُختار بـ `?tenant=`.
 - أوزان `graph_edges` بالأمتار (Haversine).
 - قاعدة الميزات الفعلية: `campus_wide` ← الكل مفعّل؛ `active` سارٍ ← `features`؛ `active` منتهٍ ← يُعامل كـ `free`؛ `free` ← `routing` فقط؛ `locked` ← الميزات المتقدمة مقفلة. **`routing` (التوجيه الخارجي) مجاني ومتاح دائماً في كل الحالات**، والاشتراك للميزات المتقدمة فقط.

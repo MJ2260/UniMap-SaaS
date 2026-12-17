@@ -37,6 +37,10 @@ if (cmd === 'weights') {
   const info = data.info || {};
   if (info.id !== id) errs.push(`info.id (${info.id}) لا يطابق اسم الملف (${id})`);
   if (!(info.accent_color || info.primary_color)) errs.push('info.accent_color مفقود');
+  try {
+    const reg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'tenants', 'index.json'), 'utf8'));
+    if (!(reg.tenants || []).some((t) => t.id === id)) errs.push('الجامعة غير مسجّلة في data/tenants/index.json');
+  } catch (e) { errs.push('data/tenants/index.json مفقود أو تالف'); }
   const ids = new Set(), slugs = new Set();
   data.graph_nodes.forEach((n) => { if (ids.has(n.id)) errs.push('عقدة مكررة: ' + n.id); ids.add(n.id); });
   data.graph_edges.forEach((e) => {

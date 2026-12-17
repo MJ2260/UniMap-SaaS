@@ -60,7 +60,7 @@ self.addEventListener('fetch', (event) => {
     if (url.pathname.includes('/data/tenants/')) return event.respondWith(dataStrategy(req));
     return event.respondWith(swr(req, SHELL, req.mode === 'navigate'));
   }
-  if (url.hostname === 'unpkg.com' || url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+  if (url.hostname === 'unpkg.com' || url.hostname === 'cdn.jsdelivr.net' || url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
     return event.respondWith(swr(req, EXTERNAL, false));
   }
 });

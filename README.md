@@ -159,6 +159,18 @@ node serve.js          # ثم افتح http://localhost:8080/
 
 يعمل التسجيل على HTTPS أو `localhost`. **عند كسر التوافق بين ملفات الواجهة ارفع `VERSION` في `sw.js`.** أثناء التطوير استخدم `?nosw=1`.
 
+## لوحة الإدارة ومولّد QR
+
+افتح `http://localhost:8080/admin.html?tenant=uok-demo`.
+
+- **الجامعة:** القائمة العلوية تقرأ `data/tenants/index.json`.
+- **الخطة:** تبديل `per_college` / `campus_wide`.
+- **البنايات:** لكل بناية حالة الاشتراك (`active`/`free`/`locked`) وتاريخ الانتهاء ومفاتيح الميزات الخمس (`indoor_floors`, `announcements`, `links`, `staff_directory`, `events`). التوجيه الخارجي ثابت ومجاني دائماً. الميزات تُطبَّق فقط عند `active`. تظهر الحالة الفعلية (مثل «اشتراك منتهٍ») فوراً بنفس منطق `js/features.js`.
+- **التصدير:** «تصدير ملف JSON» ينزّل `<id>.json` جاهزاً؛ استبدل به `data/tenants/<id>.json` ثم شغّل `node tools/tenant-tools.js validate <id>`. التعديلات تُحفظ مسودة في `localStorage` المتصفح حتى تتراجع عنها.
+- **الباركود:** اختر نقطة البداية (`start`) ووجهة اختيارية (`to`) وعنوان الموقع الحقيقي، فيظهر ملصق بهوية الجامعة. «تحميل PNG» ينتج صورة 1240×1754 بتصحيح أخطاء H. **اختبر المسح بجوالك قبل الطباعة**، وتجنّب الرابط `localhost` في الملصقات.
+
+> تنبيه أمني: اللوحة بلا مصادقة (لا يوجد خادم بعد). لا تنشرها للعموم؛ ما تفعله فقط تنزيل ملف، لكن عند ظهور الخادم لاحقاً يجب حمايتها بتسجيل دخول.
+
 ## أدوات الصيانة
 
 \`\`\`powershell
@@ -186,7 +198,7 @@ node tools/make-icons.js                          # توليد أيقونات PW
 
 1. انسخ `data/tenants/uok-demo.json` إلى `data/tenants/<tenant-id>.json` (أحرف إنجليزية صغيرة وشرطات).
 2. عدّل `info` (المعرّف، الاسم، الشعار، اللون، `university_plan`) واحذف `mock_data`.
-3. حدّد `bounds` (مركز الحرم وحدوده).
+3. حدّد `bounds` (مركز الحرم وحدوده) وسجّل الجامعة في `data/tenants/index.json`.
 4. أضف البنايات إلى `buildings` مع `subscription_status` و`expires_at` و`features`، وضع صورها في `assets/images/<tenant-id>/`.
 5. أضف الطوابق والقاعات ووصف الاتجاهات داخل `floors` لكل بناية.
 6. ارسم الممرات: العقد في `graph_nodes` والحواف في `graph_edges`، واربط كل بناية بعقدة مدخل.
