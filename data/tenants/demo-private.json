@@ -1,0 +1,268 @@
+{
+  "info": {
+    "id": "demo-private",
+    "name": {
+      "ar": "جامعة النخيل الأهلية (تجريبي)",
+      "en": "Al-Nakheel Private University (Demo)"
+    },
+    "logo": null,
+    "accent_color": "#e6a817",
+    "default_language": "ar",
+    "university_plan": "per_college",
+    "version": 4,
+    "mock_data": true
+  },
+  "bounds": {
+    "center": {
+      "lat": 33.3149,
+      "lng": 44.3658
+    },
+    "default_zoom": 18,
+    "southwest": {
+      "lat": 33.3132,
+      "lng": 44.364
+    },
+    "northeast": {
+      "lat": 33.3166,
+      "lng": 44.3676
+    }
+  },
+  "buildings": [
+    {
+      "id": "b-gate",
+      "slug": "main_gate",
+      "name": {
+        "ar": "البوابة الرئيسية",
+        "en": "Main Gate"
+      },
+      "category": "gate",
+      "image": null,
+      "location": {
+        "lat": 33.314,
+        "lng": 44.366
+      },
+      "entrance_node": "n-gate",
+      "subscription_status": "free",
+      "expires_at": null,
+      "features": {
+        "routing": true,
+        "indoor_floors": false,
+        "announcements": false,
+        "links": false,
+        "staff_directory": false,
+        "events": false
+      },
+      "floors": [],
+      "tags": [
+        "بوابة",
+        "مدخل"
+      ]
+    },
+    {
+      "id": "b-bus",
+      "slug": "business_college",
+      "name": {
+        "ar": "كلية الأعمال",
+        "en": "College of Business"
+      },
+      "category": "college",
+      "image": null,
+      "location": {
+        "lat": 33.3146,
+        "lng": 44.367
+      },
+      "entrance_node": "n-bus",
+      "subscription_status": "active",
+      "expires_at": "2027-12-31",
+      "features": {
+        "routing": true,
+        "indoor_floors": true,
+        "announcements": true,
+        "links": true,
+        "staff_directory": true,
+        "events": true
+      },
+      "floors": [
+        {
+          "level": 1,
+          "name": {
+            "ar": "الطابق الأول",
+            "en": "First Floor"
+          },
+          "rooms": [
+            {
+              "id": "bus-101",
+              "name": {
+                "ar": "قاعة 101",
+                "en": "Hall 101"
+              },
+              "number": "101",
+              "directions": {
+                "ar": "ادخل من الباب الزجاجي، القاعة على يسارك بعد الاستقبال",
+                "en": "Enter the glass door; the hall is on your left after reception"
+              },
+              "image": null
+            },
+            {
+              "id": "bus-lab",
+              "name": {
+                "ar": "مختبر المحاسبة",
+                "en": "Accounting Lab"
+              },
+              "number": "L1",
+              "directions": {
+                "ar": "تابع الممر الأيمن حتى نهايته",
+                "en": "Follow the right corridor to its end"
+              },
+              "image": null
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "name": {
+            "ar": "الطابق الثاني",
+            "en": "Second Floor"
+          },
+          "rooms": [
+            {
+              "id": "bus-201",
+              "name": {
+                "ar": "قاعة المحاضرات الكبرى",
+                "en": "Main Lecture Hall"
+              },
+              "number": "201",
+              "directions": {
+                "ar": "اصعد الدرج المقابل للمدخل، القاعة أمامك مباشرة",
+                "en": "Take the stairs opposite the entrance; the hall is straight ahead"
+              },
+              "image": null
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "كلية",
+        "أعمال",
+        "محاسبة"
+      ]
+    },
+    {
+      "id": "b-stu",
+      "slug": "student_center",
+      "name": {
+        "ar": "مركز الطلبة",
+        "en": "Student Center"
+      },
+      "category": "service",
+      "image": null,
+      "location": {
+        "lat": 33.3158,
+        "lng": 44.365
+      },
+      "entrance_node": "n-stu",
+      "subscription_status": "free",
+      "expires_at": null,
+      "features": {
+        "routing": true,
+        "indoor_floors": false,
+        "announcements": false,
+        "links": false,
+        "staff_directory": false,
+        "events": false
+      },
+      "floors": [],
+      "tags": [
+        "طلبة",
+        "مقهى",
+        "خدمات"
+      ]
+    }
+  ],
+  "graph_nodes": [
+    {
+      "id": "n-gate",
+      "lat": 33.314,
+      "lng": 44.366,
+      "type": "entrance",
+      "label": "البوابة الرئيسية"
+    },
+    {
+      "id": "n-j1",
+      "lat": 33.3146,
+      "lng": 44.366,
+      "type": "junction",
+      "label": null
+    },
+    {
+      "id": "n-bus",
+      "lat": 33.3146,
+      "lng": 44.3668,
+      "type": "entrance",
+      "label": "مدخل كلية الأعمال"
+    },
+    {
+      "id": "n-j2",
+      "lat": 33.3152,
+      "lng": 44.366,
+      "type": "junction",
+      "label": null
+    },
+    {
+      "id": "n-j3",
+      "lat": 33.3152,
+      "lng": 44.3652,
+      "type": "junction",
+      "label": null
+    },
+    {
+      "id": "n-stu",
+      "lat": 33.3158,
+      "lng": 44.3652,
+      "type": "entrance",
+      "label": "مدخل مركز الطلبة"
+    }
+  ],
+  "graph_edges": [
+    {
+      "id": "e-01",
+      "from": "n-gate",
+      "to": "n-j1",
+      "weight": 66.7,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-02",
+      "from": "n-j1",
+      "to": "n-bus",
+      "weight": 74.3,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-03",
+      "from": "n-j1",
+      "to": "n-j2",
+      "weight": 66.7,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-04",
+      "from": "n-j2",
+      "to": "n-j3",
+      "weight": 74.3,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-05",
+      "from": "n-j3",
+      "to": "n-stu",
+      "weight": 66.7,
+      "bidirectional": true,
+      "accessible": true
+    }
+  ]
+}

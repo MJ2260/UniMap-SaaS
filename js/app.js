@@ -6,6 +6,7 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ICON = { gate: '🚪', college: '🎓', library: '📚', service: '☕' };
   const LANG = 'ar';
+  const DEFAULT_TENANT = 'uok-demo';
   const PLANS = ['per_college', 'campus_wide'];
 
   const state = {
@@ -52,22 +53,23 @@
   /* ---------- التحميل ---------- */
   async function init() {
     const params = new URLSearchParams(location.search);
-    const tenantId = params.get('tenant') || 'uok-demo';
-    if (!/^[a-z0-9-]+$/.test(tenantId)) return toast('معرّف الجامعة غير صالح', true);
+    const tenantId = params.get('tenant') || DEFAULT_TENANT;
+    if (!/^[a-z0-9-]+$/.test(tenantId)) return showFatal('معرّف الجامعة في الرابط غير صالح.');
+    state.tenantId = tenantId;
 
     try {
       const res = await fetch(`data/tenants/${tenantId}.json`, { cache: 'no-cache' });
+      if (res.status === 404) return showFatal(`الجامعة «${tenantId}» غير موجودة.`);
       if (!res.ok) throw new Error(res.status);
       state.tenant = await res.json();
     } catch (e) {
-      return toast('تعذّر تحميل بيانات الجامعة. شغّل المشروع عبر خادم محلي (راجع README).', true);
+      return showFatal('تعذّر تحميل بيانات الجامعة. تحقق من الاتصال، أو شغّل المشروع عبر خادم محلي (راجع README).');
     }
 
     const t = state.tenant;
     const planParam = params.get('plan');
     state.plan = PLANS.includes(planParam) ? planParam : (PLANS.includes(t.info.university_plan) ? t.info.university_plan : 'per_college');
-    if (/^#[0-9a-f]{3,8}$/i.test(t.info.primary_color || '')) document.documentElement.style.setProperty('--accent', t.info.primary_color);
-    document.title = `UniMap — ${T(t.info.name)}`;
+    applyIdentity(t, tenantId);
 
     state.graph = Router.buildGraph(t.graph_nodes, t.graph_edges);
     state.view = new MapView('map', t, {
@@ -80,6 +82,65 @@
     bindUI();
     syncPlanButtons();
     initStart(params.get('start'));
+    initDestination(params.get('to'));
+  }
+
+  /** هوية الجامعة: الاسم، الشعار، اللون (--accent)، عنوان الصفحة، وmanifest خاص بها */
+  function applyIdentity(t, tenantId) {
+    const info = t.info, name = T(info.name);
+    const color = info.accent_color || info.primary_color; // primary_color: اسم قديم (v3)
+    if (/^#[0-9a-f]{3,8}$/i.test(color || '')) document.documentElement.style.setProperty('--accent', color);
+    document.title = `${name} — UniMap`;
+    $('searchInput').placeholder = `ابحث في ${name}…`;
+
+    const brand = $('brand');
+    brand.title = name;
+    brand.textContent = '';
+    if (info.logo && /^[\w./-]+$/.test(info.logo)) {
+      const img = new Image();
+      img.alt = name;
+      img.onload = () => brand.replaceChildren(img);
+      img.src = info.logo;
+    }
+    if (!brand.firstChild) brand.textContent = [...name][0] || '🎓';
+
+    // manifest خاص بكل جامعة: عند التثبيت يفتح التطبيق على جامعتها
+    try {
+      const abs = (p) => new URL(p, location.href).href;
+      const manifest = {
+        name: `${name} — UniMap`, short_name: name.length > 14 ? name.slice(0, 13) + '…' : name,
+        id: abs(`./?tenant=${tenantId}`), start_url: abs(`./?tenant=${tenantId}`), scope: abs('./'),
+        display: 'standalone', orientation: 'portrait', dir: 'rtl', lang: 'ar',
+        background_color: '#0b1020', theme_color: '#0b1020',
+        icons: [192, 512].flatMap((s) => [
+          { src: abs(`assets/icons/icon-${s}.png`), sizes: `${s}x${s}`, type: 'image/png', purpose: 'any' },
+          { src: abs(`assets/icons/icon-${s}.png`), sizes: `${s}x${s}`, type: 'image/png', purpose: 'maskable' }
+        ])
+      };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' }));
+      document.querySelector('link[rel=manifest]').setAttribute('href', url);
+    } catch (e) { /* يبقى manifest.json الثابت */ }
+  }
+
+  /** شاشة خطأ كاملة مع رابط للجامعة الافتراضية */
+  function showFatal(msg) {
+    const d = document.createElement('div');
+    d.className = 'fatal glass';
+    const p = document.createElement('p'); p.textContent = msg;
+    const a = document.createElement('a'); a.href = './'; a.textContent = 'فتح الجامعة الافتراضية';
+    d.append(p, a);
+    document.body.append(d);
+  }
+
+  /** ?to=<slug>: يحدد الوجهة ويرسم المسار ويفتح البطاقة تلقائياً (QR للفعاليات/الامتحانات) */
+  function initDestination(param) {
+    if (!param) return;
+    const q = param.trim().toLowerCase();
+    const bld = state.tenant.buildings.find((b) => b.slug === q || b.id === q || b.id === 'b-' + q);
+    if (!bld) return toast('لم يتم التعرف على الوجهة في الرابط', true);
+    selectBuilding(bld.id, null, { noFly: true });
+    showRoute();
+    toast(`${state.start.source === 'url' ? 'أنت الآن قرب: ' + state.start.label + ' · ' : ''}الوجهة: ${T(bld.name)}`);
   }
 
   /* ---------- نقطة البداية ---------- */
@@ -111,7 +172,7 @@
       source = 'default';
     }
     setStart({ nodeId, source });
-    if (source === 'url') toast(`أنت الآن قرب: ${nodeLabel(nodeId)}`);
+    if (source === 'url' && !new URLSearchParams(location.search).get('to')) toast(`أنت الآن قرب: ${nodeLabel(nodeId)}`);
   }
 
   function setStart({ nodeId, latlng, label, source }) {
@@ -172,7 +233,7 @@
   }
 
   /* ---------- البطاقة السفلية ---------- */
-  function selectBuilding(id, roomId) {
+  function selectBuilding(id, roomId, opts) {
     const bld = bldById(id);
     if (!bld) return;
     const same = state.selectedId === id;
@@ -183,7 +244,7 @@
     hideResults();
     openSheet();
     // إعادة فتح بناية عليها مسار نشط: لا نحرّك الخريطة كي يبقى المسار ظاهراً
-    if (!(same && state.routeOn)) state.view.flyTo([bld.location.lat, bld.location.lng], 18, sheetH());
+    if (!(same && state.routeOn) && !(opts && opts.noFly)) state.view.flyTo([bld.location.lat, bld.location.lng], 18, sheetH());
     const hit = $('sheetBody').querySelector('.room.is-hit');
     if (hit) setTimeout(() => hit.scrollIntoView({ block: 'center', behavior: 'smooth' }), 380);
   }
@@ -471,6 +532,9 @@
       }
     });
   }
+
+  window.addEventListener('offline', () => toast('أنت غير متصل — تعمل الخريطة من الذاكرة المحفوظة', true));
+  window.addEventListener('online', () => toast('عاد الاتصال بالإنترنت'));
 
   init();
 })();

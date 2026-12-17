@@ -92,7 +92,7 @@
         L.polygon([world, ring(s)], { pane: 'mask', stroke: false, fillColor: '#02040a', fillOpacity: 0.27, interactive: false }).addTo(this.map);
       });
       // حدّ الحرم: خط رفيع متقطع
-      L.polygon(ring(1), { fill: false, color: '#5ec2ff', weight: 1.5, opacity: 0.55, dashArray: '4 7', interactive: false }).addTo(this.map);
+      L.polygon(ring(1), { className: 'campus-outline', fill: false, weight: 1.5, opacity: 0.55, dashArray: '4 7', interactive: false }).addTo(this.map);
     }
 
     /** يُبلغ onBoundary عندما يحاول المستخدم سحب الخريطة خارج maxBounds */
@@ -176,7 +176,7 @@
     drawRoute(latlngs, bottomPad) {
       this.clearRoute();
       L.polyline(latlngs, { className: 'route-glow', weight: 12, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(this.routeLayer);
-      L.polyline(latlngs, { className: 'route-line', color: '#5ec2ff', weight: 5, dashArray: '10 12', lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(this.routeLayer);
+      L.polyline(latlngs, { className: 'route-line', weight: 5, dashArray: '10 12', lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(this.routeLayer);
       this.map.fitBounds(L.latLngBounds(latlngs), { paddingTopLeft: [40, 150], paddingBottomRight: [40, (bottomPad || 330) + 50], maxZoom: 19, animate: true });
     }
 

@@ -6,10 +6,10 @@
       "en": "University of Kerbala (Demo)"
     },
     "logo": null,
-    "primary_color": "#1a73e8",
+    "accent_color": "#1a73e8",
     "default_language": "ar",
     "university_plan": "per_college",
-    "version": 3,
+    "version": 4,
     "mock_data": true
   },
   "bounds": {
@@ -60,7 +60,7 @@
     },
     {
       "id": "b-cs",
-      "slug": "cs",
+      "slug": "cs_college",
       "name": {
         "ar": "كلية علوم الحاسوب",
         "en": "College of Computer Science"
@@ -197,7 +197,7 @@
     },
     {
       "id": "b-eng",
-      "slug": "eng",
+      "slug": "eng_college",
       "name": {
         "ar": "كلية الهندسة",
         "en": "College of Engineering"
@@ -285,7 +285,7 @@
     },
     {
       "id": "b-lib",
-      "slug": "library",
+      "slug": "central_library",
       "name": {
         "ar": "المكتبة المركزية",
         "en": "Central Library"

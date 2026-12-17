@@ -2,7 +2,7 @@
 
 منصة خرائط وتوجيه ذكية للجامعات، تعمل عبر الويب وQR Codes. مصمّمة لدعم عدة جامعات (Multi-Tenant) بحيث تملك كل جامعة ملف بيانات مستقلاً، مع نظام اشتراكات مرن (Freemium / Feature Flags) وتوجيه هجين للطوابق الداخلية.
 
-> الحالة: المرحلة 1 (التأسيس) مكتملة، والمرحلة 2 (MVP) منفّذة جزئياً: خريطة تفاعلية، توجيه Dijkstra، وبطاقة بقواعد الميزات. مخطط البيانات في الإصدار 3. راجع [PROGRESS.md](PROGRESS.md) لخطة العمل.
+> الحالة: المرحلة 1 (التأسيس) مكتملة، والمرحلة 2 (MVP) منفّذة، والمرحلة 3 (الجزء الأول): Multi-Tenant عبر `?tenant=`، روابط QR كاملة `?start=&to=`، وPWA. مخطط البيانات في الإصدار 4. راجع [PROGRESS.md](PROGRESS.md) لخطة العمل.
 
 ## هيكل المشروع
 
@@ -19,7 +19,7 @@ UniMap-SaaS/
 └── README.md
 ```
 
-## هيكل ملف بيانات الجامعة (الإصدار 3)
+## هيكل ملف بيانات الجامعة (الإصدار 4)
 
 كل جامعة = ملف واحد في `data/tenants/<tenant-id>.json`:
 
@@ -40,10 +40,10 @@ UniMap-SaaS/
   "id": "uok-demo",                       // = اسم الملف
   "name": { "ar": "...", "en": "..." },
   "logo": null,
-  "primary_color": "#1a73e8",
+  "accent_color": "#1a73e8",              // يصبح --accent في CSS (الاسم القديم primary_color ما زال مقروءاً)
   "default_language": "ar",
   "university_plan": "per_college",       // "campus_wide" | "per_college"
-  "version": 3,
+  "version": 4,
   "tile_provider": "osm_dark",           // اختياري: osm_dark (الافتراضي) | carto
   "mock_data": true                       // احذفه/اجعله false للبيانات الحقيقية
 }
@@ -103,7 +103,7 @@ UniMap-SaaS/
 
 ```jsonc
 // buildings[] (الحقول الأساسية)
-{ "id": "b-cs", "slug": "cs", "name": {...}, "category": "college", "image": null,
+{ "id": "b-cs", "slug": "cs_college", "name": {...}, "category": "college", "image": null,
   "location": { "lat": 0, "lng": 0 }, "entrance_node": "n-cs", "tags": [] }
 
 // graph_nodes[]  —  type: "junction" | "entrance" | "poi"
@@ -133,7 +133,39 @@ node serve.js          # ثم افتح http://localhost:8080/
 | `start` | `?start=main_gate` | نقطة البداية (QR). تقبل: `slug` أو `id` للبناية أو معرّف عقدة |
 | `plan` | `?plan=campus_wide` | يفرض خطة الجامعة عند الفتح |
 | `tenant` | `?tenant=uok-demo` | الجامعة (الافتراضي `uok-demo`) |
+| `to` | `?start=main_gate&to=cs_college` | الوجهة (QR للفعاليات/الامتحانات): تفتح البطاقة وترسم المسار تلقائياً. تقبل `slug` أو `id` |
 | `tiles` | `?tiles=carto` | مزوّد البلاط: `osm_dark` أو `carto` |
+| `nosw` | `?nosw=1` | يعطّل Service Worker ويحذف الكاش (للتطوير) |
+
+### روابط تجريبية للجامعتين
+
+- جامعة كربلاء (أزرق): `http://localhost:8080/?tenant=uok-demo&start=main_gate&to=cs_college`
+- جامعة النخيل الأهلية (ذهبي): `http://localhost:8080/?tenant=demo-private&start=main_gate&to=business_college`
+
+## Multi-Tenant
+
+الكود واحد لكل الجامعات؛ الجامعة تُحدَّد بـ `?tenant=<id>` (الافتراضي `uok-demo`) فيُحمَّل `data/tenants/<id>.json`. تُطبَّق هويتها تلقائياً: الاسم (عنوان الصفحة ونص البحث)، الشعار `info.logo` (وإلا أول حرف من الاسم)، واللون `info.accent_color` كمتغير `--accent` (وتُشتق منه ألوان المسار والأزرار). معرّف غير موجود يعرض شاشة خطأ برابط للجامعة الافتراضية. عند تثبيت التطبيق (PWA) يُنشأ manifest خاص بالجامعة يفتح على `?tenant=<id>`.
+
+## PWA والعمل دون اتصال
+
+`manifest.json` + `sw.js` + `js/pwa.js`. استراتيجيات الكاش:
+
+| المورد | الاستراتيجية |
+|---|---|
+| ملفات الواجهة | Stale-While-Revalidate (تُخدم من الكاش فوراً وتتحدّث بالخلفية) |
+| `data/tenants/*.json` | الشبكة أولاً بمهلة 3 ثوانٍ ثم آخر نسخة محفوظة |
+| بلاط الخريطة | الكاش أولاً، حتى 400 بلاطة (الأقدم يُحذف) |
+| Leaflet والخطوط | Stale-While-Revalidate |
+
+يعمل التسجيل على HTTPS أو `localhost`. **عند كسر التوافق بين ملفات الواجهة ارفع `VERSION` في `sw.js`.** أثناء التطوير استخدم `?nosw=1`.
+
+## أدوات الصيانة
+
+\`\`\`powershell
+node tools/tenant-tools.js validate <tenant-id>   # فحص سلامة ملف الجامعة
+node tools/tenant-tools.js weights  <tenant-id>   # إعادة حساب أوزان الحواف (Haversine)
+node tools/make-icons.js                          # توليد أيقونات PWA
+\`\`\`
 
 > ملاحظة البلاط: بلاط CartoDB Dark Matter يعرض حالياً علامة "API KEY REQUIRED" بدون مفتاح، لذلك الافتراضي بلاط OpenStreetMap بفلتر داكن (للتجربة فقط، وللإنتاج يلزم مزوّد مرخّص).
 
@@ -147,6 +179,8 @@ node serve.js          # ثم افتح http://localhost:8080/
 | `js/map.js` | Leaflet: الخريطة، العلامات، المسار، الموقع الحي |
 | `js/app.js` | البحث، البطاقة السفلية، GPS، التبديل التجريبي |
 | `serve.js` | خادم محلي بلا اعتماديات |
+| `manifest.json`, `sw.js`, `js/pwa.js` | PWA والعمل دون اتصال |
+| `tools/` | فحص ملفات الجامعات وإعادة حساب الأوزان وتوليد الأيقونات |
 
 ## إضافة جامعة جديدة
 
