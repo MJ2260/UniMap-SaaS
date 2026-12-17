@@ -31,13 +31,22 @@
   }
 
   let toastTimer;
-  function toast(msg, warn) {
+  function toast(msg, warn, ms) {
     const el = $('toast');
     el.textContent = msg;
     el.classList.toggle('is-warn', !!warn);
     el.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { el.hidden = true; }, 4200);
+    toastTimer = setTimeout(() => { el.hidden = true; }, ms || 4200);
+  }
+
+  /** إشعار حد الحرم: مرة واحدة ثم تهدئة 3 ثوانٍ كي لا يزعج المستخدم */
+  let lastBoundary = 0;
+  function boundaryToast() {
+    const now = Date.now();
+    if (now - lastBoundary < 3000) return;
+    lastBoundary = now;
+    toast('هذا حد الحرم الجامعي', false, 2200);
   }
 
   /* ---------- التحميل ---------- */
@@ -63,7 +72,8 @@
     state.graph = Router.buildGraph(t.graph_nodes, t.graph_edges);
     state.view = new MapView('map', t, {
       onBuildingClick: (id) => selectBuilding(id),
-      onMapClick: () => { hideResults(); dismissSheet(); }
+      onMapClick: () => { hideResults(); dismissSheet(); },
+      onBoundary: boundaryToast
     });
     state.view.renderBuildings(t.buildings, resolve, LANG);
 
