@@ -211,6 +211,8 @@
     const n = state.graph.nodes.get(nodeId);
     state.start = { nodeId, latlng: latlng || { lat: n.lat, lng: n.lng }, source };
     state.view.setStartMarker([n.lat, n.lng]);
+    const sb = source === 'gps' ? null : state.tenant.buildings.find((b) => b.entrance_node === nodeId);
+    state.view.setStartBuilding(sb ? sb.id : null);
     renderStartChip();
     if (state.selectedId) { refreshRouteIfOn(); renderSheet(); }
   }
@@ -600,6 +602,7 @@
     if (!near) return;
     state.start = { nodeId: near.node.id, latlng: ll, source: 'gps' };
     state.view.setStartMarker([near.node.lat, near.node.lng]);
+    state.view.setStartBuilding(null);
     renderStartChip();
     liveStep(ll, pos.coords.accuracy);
     state.view.followUser([ll.lat, ll.lng], headingFor(pos, ll), sheetH());

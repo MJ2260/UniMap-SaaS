@@ -152,6 +152,12 @@ html[dir=ltr] .mk { direction: ltr; }
   padding: 2px 9px; border-radius: 10px; font: 700 11.5px 'Cairo', sans-serif; color: var(--text);
   background: rgba(11, 16, 32, 0.78); border: 1px solid var(--stroke); text-shadow: 0 1px 2px #000;
 }
+/* وضع الملاحة/المعاينة (3D): تخفيف العلامات الأخرى وإبقاء البداية والوجهة فقط واضحتين وبحجم أصغر */
+.mk__dot, .mk__label { transition: opacity 0.25s, width 0.25s, height 0.25s, font-size 0.25s, padding 0.25s; }
+.nav-active .mk:not(.mk--focus) .mk__label { display: none; }
+.nav-active .mk:not(.mk--focus) .mk__dot { width: 14px; height: 14px; font-size: 0; opacity: 0.5; border-width: 1.5px; box-shadow: none; }
+.nav-active .mk--focus .mk__dot { width: 32px; height: 32px; font-size: 15px; }
+.nav-active .mk--focus .mk__label { top: 21px; padding: 1px 7px; font-size: 10.5px; border-radius: 8px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
 .mk.is-selected .mk__dot { transform: translate(-50%, -50%) scale(1.25); border-color: #fff; }
 
 .pin { position: relative; width: 0; height: 0; }

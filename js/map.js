@@ -356,6 +356,7 @@
     /** تفعيل/إيقاف وضع الملاحة: ميل pitch≈55° وتقريب 18.5 وتتبع المستخدم (heading-up). الإيقاف يعيد المنظور المسطّح والشمال لأعلى */
     setNavMode(on) {
       this.navMode = !!on;
+      this.map.getContainer().classList.toggle('nav-active', !!on); // CSS يخفّف العلامات والأسماء أثناء الملاحة/المعاينة
       if (on) { this._navFresh = true; this.tilt = true; this.headingUp = true; this._pauseUntil = 0; }
       else this.map.easeTo({ pitch: 0, bearing: 0, duration: 600 });
       this._syncNav();
@@ -409,6 +410,7 @@
         const m = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([bld.location.lng, bld.location.lat]).addTo(this.map);
         this.markers.set(bld.id, m);
       });
+      this._applyFocus();
     }
 
     setSelected(id) {
@@ -416,7 +418,21 @@
       this.markers.forEach((m, bid) => {
         const el = m.getElement().querySelector('.mk');
         if (el) el.classList.toggle('is-selected', bid === id);
-        m.getElement().style.zIndex = bid === id ? 5 : '';
+      });
+      this._applyFocus();
+    }
+
+    /** بناية نقطة البداية (إن كانت بناية) — تبقى واضحة مع الوجهة أثناء وضع الملاحة */
+    setStartBuilding(id) { this.startBuildingId = id; this._applyFocus(); }
+
+    /** البداية والوجهة فقط تحملان .mk--focus (تبقيان بارزتين في وضع الملاحة؛ الباقي يُخفَّف بـ CSS) */
+    _applyFocus() {
+      this.markers.forEach((m, bid) => {
+        const focus = bid === this.selectedId || bid === this.startBuildingId;
+        const el = m.getElement();
+        const mk = el.querySelector('.mk');
+        if (mk) mk.classList.toggle('mk--focus', focus);
+        el.style.zIndex = focus ? 5 : '';
       });
     }
 
