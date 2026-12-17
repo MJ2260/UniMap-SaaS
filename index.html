@@ -38,9 +38,15 @@
 
   <div id="toast" class="toast glass" role="status" aria-live="polite" hidden></div>
 
+  <!-- طبقة خلفية خفيفة تغلق البحث عند الضغط عليها -->
+  <div id="backdrop" class="backdrop" hidden></div>
+
+  <!-- الشريط السفلي المصغّر للمسار النشط -->
+  <div id="miniBar" class="mini glass" aria-hidden="true"></div>
+
   <!-- البطاقة السفلية -->
   <section id="sheet" class="sheet glass" aria-hidden="true">
-    <div class="sheet__grip"></div>
+    <div id="sheetGrip" class="sheet__grip" role="button" aria-label="اسحب للأسفل لتصغير البطاقة"></div>
     <button id="sheetClose" class="icon-btn sheet__close" aria-label="إغلاق">✕</button>
     <div id="sheetBody" class="sheet__body"></div>
   </section>

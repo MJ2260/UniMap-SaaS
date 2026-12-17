@@ -63,7 +63,7 @@
     state.graph = Router.buildGraph(t.graph_nodes, t.graph_edges);
     state.view = new MapView('map', t, {
       onBuildingClick: (id) => selectBuilding(id),
-      onMapClick: () => { closeSheet(); hideResults(); }
+      onMapClick: () => { hideResults(); dismissSheet(); }
     });
     state.view.renderBuildings(t.buildings, resolve, LANG);
 
@@ -138,7 +138,9 @@
     renderSheet();
   }
 
-  const sheetH = () => ($('sheet').classList.contains('is-open') ? $('sheet').offsetHeight : 0);
+  const sheetOpen = () => $('sheet').classList.contains('is-open');
+  /** الارتفاع المحجوب أسفل الخريطة: البطاقة إن كانت مفتوحة، وإلا الشريط المصغّر */
+  const sheetH = () => (sheetOpen() ? $('sheet').offsetHeight : $('miniBar').classList.contains('is-open') ? $('miniBar').offsetHeight + 12 : 0);
 
   function hideRoute() { state.routeOn = false; state.view.clearRoute(); renderSheet(); }
 
@@ -163,25 +165,60 @@
   function selectBuilding(id, roomId) {
     const bld = bldById(id);
     if (!bld) return;
-    if (state.selectedId !== id) { state.routeOn = false; state.view.clearRoute(); }
+    const same = state.selectedId === id;
+    if (!same) { state.routeOn = false; state.view.clearRoute(); }
     state.selectedId = id;
     state.roomId = roomId || null;
     state.view.setSelected(id);
     hideResults();
-    renderSheet();
-    $('sheet').classList.add('is-open');
-    $('sheet').setAttribute('aria-hidden', 'false');
-    state.view.flyTo([bld.location.lat, bld.location.lng], 18, sheetH());
+    openSheet();
+    // إعادة فتح بناية عليها مسار نشط: لا نحرّك الخريطة كي يبقى المسار ظاهراً
+    if (!(same && state.routeOn)) state.view.flyTo([bld.location.lat, bld.location.lng], 18, sheetH());
     const hit = $('sheetBody').querySelector('.room.is-hit');
     if (hit) setTimeout(() => hit.scrollIntoView({ block: 'center', behavior: 'smooth' }), 380);
   }
 
-  function closeSheet() {
+  function openSheet() {
     if (!state.selectedId) return;
+    renderSheet();
+    $('sheet').classList.add('is-open');
+    $('sheet').setAttribute('aria-hidden', 'false');
+    renderMini();
+  }
+
+  /** إغلاق البطاقة: إن وُجد مسار أو GPS نشط تُصغَّر إلى الشريط السفلي ويبقى المسار، وإلا يُلغى الاختيار */
+  function dismissSheet() {
+    if (!state.selectedId || !sheetOpen()) return;
+    if (state.routeOn || state.gpsId !== null) {
+      $('sheet').classList.remove('is-open');
+      $('sheet').setAttribute('aria-hidden', 'true');
+      renderMini();
+    } else deselect();
+  }
+
+  /** إلغاء كامل: يمسح الاختيار والمسار ويخفي البطاقة والشريط */
+  function deselect() {
     state.selectedId = null; state.roomId = null; state.routeOn = false;
     state.view.clearRoute(); state.view.setSelected(null);
     $('sheet').classList.remove('is-open');
     $('sheet').setAttribute('aria-hidden', 'true');
+    renderMini();
+  }
+
+  /** الشريط السفلي المصغّر: يظهر عند وجود مسار/GPS نشط والبطاقة مغلقة */
+  function renderMini() {
+    const bar = $('miniBar');
+    const bld = bldById(state.selectedId);
+    const show = !!bld && !sheetOpen() && (state.routeOn || state.gpsId !== null);
+    bar.classList.toggle('is-open', show);
+    bar.setAttribute('aria-hidden', String(!show));
+    if (!show) return;
+    const r = resolve(bld).features.routing ? computeRoute(bld) : null;
+    const info = !r ? 'لا يوجد مسار متاح' : r.distance < 1 ? 'وصلت إلى الوجهة 👋'
+      : Router.formatDistance(r.distance) + ' · ' + Router.formatDuration(r.seconds);
+    bar.innerHTML = `<div class="mini__info"><b>${esc(T(bld.name))}</b><span>${esc(info)}</span></div>
+      <button class="mini__btn" data-act="details" type="button">التفاصيل</button>
+      <button class="mini__btn mini__btn--danger" data-act="cancel" type="button">إلغاء المسار</button>`;
   }
 
   function renderSheet() {
@@ -239,6 +276,7 @@
       </div>
       ${f.routing && !isStartHere ? '<button class="link-btn" data-act="setstart">📍 اجعل هذه البناية نقطة البداية</button>' : ''}
       ${notes}${floors}`;
+    renderMini();
   }
 
   /* ---------- البحث ---------- */
@@ -271,6 +309,7 @@
 
   function renderResults() {
     const ul = $('searchResults');
+    $('backdrop').hidden = false;
     ul.innerHTML = state.results.length
       ? state.results.map((it, i) => `<li role="option" data-i="${i}" class="${i === state.active ? 'is-active' : ''}">
           <span class="r-ico">${it.icon}</span><span class="r-main"><div class="r-title">${esc(it.title)}</div><div class="r-sub">${esc(it.sub)}</div></span></li>`).join('')
@@ -278,7 +317,7 @@
     ul.hidden = false;
   }
 
-  function hideResults() { $('searchResults').hidden = true; }
+  function hideResults() { $('searchResults').hidden = true; $('backdrop').hidden = true; }
 
   function pickResult(i) {
     const it = state.results[i];
@@ -345,6 +384,34 @@
     toast(plan === 'campus_wide' ? 'خطة الحرم الكامل: كل الميزات مفعّلة للجميع ✨' : 'خطة حسب الكلية: الميزات حسب اشتراك كل بناية');
   }
 
+  /** مقبض السحب: السحب للأسفل يصغّر البطاقة */
+  function bindDrag() {
+    const grip = $('sheetGrip'), sheet = $('sheet');
+    let y0 = null, dy = 0, t0 = 0;
+    grip.addEventListener('pointerdown', (e) => {
+      y0 = e.clientY; dy = 0; t0 = e.timeStamp;
+      grip.setPointerCapture(e.pointerId);
+      sheet.style.transition = 'none';
+    });
+    grip.addEventListener('pointermove', (e) => {
+      if (y0 === null) return;
+      dy = Math.max(0, e.clientY - y0);
+      sheet.style.transform = `translateY(${dy}px)`;
+    });
+    const end = (e) => {
+      if (y0 === null) return;
+      const velocity = dy / Math.max(1, e.timeStamp - t0);
+      const go = dy > 90 || (dy > 30 && velocity > 0.5);
+      y0 = null;
+      if (go) dismissSheet();           // الصنف يتغيّر والانتقال يكمل من موضع السحب
+      sheet.style.transition = '';
+      sheet.style.transform = '';
+    };
+    grip.addEventListener('pointerup', end);
+    grip.addEventListener('pointercancel', end);
+    grip.addEventListener('click', () => { if (dy < 5) dismissSheet(); });
+  }
+
   /* ---------- الأحداث ---------- */
   function bindUI() {
     const input = $('searchInput');
@@ -368,7 +435,16 @@
 
     document.querySelectorAll('.demo__opt').forEach((b) => b.addEventListener('click', () => setPlan(b.dataset.plan)));
     $('startChip').addEventListener('click', () => state.view.flyTo([state.start.latlng.lat, state.start.latlng.lng], 18));
-    $('sheetClose').addEventListener('click', closeSheet);
+    $('sheetClose').addEventListener('click', dismissSheet);
+    $('backdrop').addEventListener('pointerdown', (e) => { e.preventDefault(); hideResults(); input.blur(); });
+
+    $('miniBar').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-act]');
+      if (!btn) return;
+      if (btn.dataset.act === 'details') openSheet();
+      else if (btn.dataset.act === 'cancel') { deselect(); toast('تم إلغاء المسار'); }
+    });
+    bindDrag();
 
     $('sheetBody').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-act]');
