@@ -2,7 +2,7 @@
 (function (global) {
   'use strict';
 
-  const CATEGORY_ICON = { gate: '🚪', college: '🎓', library: '📚', service: '☕' };
+  const CATEGORY_ICON = { gate: '🚪', college: '🎓', library: '📚', service: '☕', cafeteria: '☕', dorm: '🛏️', parking: '🅿️', admin: '🏛️', club: '🎭', mosque: '🕌', landmark: '🌊', facility: '🏢' }; // أيقونة كل تصنيف (category) في ملف الجامعة
   /* مزوّدو البلاط.
    * carto: CartoDB Dark Matter — يعرض حالياً علامة "API KEY REQUIRED" بدون مفتاح (تم التحقق منه).
    * osm_dark: بلاط OpenStreetMap مع فلتر CSS داكن (class: tiles-dark) — يعمل بلا مفتاح؛ للتجربة فقط،

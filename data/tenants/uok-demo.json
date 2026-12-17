@@ -10,22 +10,58 @@
     "default_language": "ar",
     "university_plan": "per_college",
     "version": 4,
-    "mock_data": true
+    "mock_data": true,
+    "coordinates_source": "google_maps_manual",
+    "graph_source": "approximate_straight_lines"
   },
   "bounds": {
     "center": {
-      "lat": 32.5942,
-      "lng": 44.0447
+      "lat": 32.60049,
+      "lng": 44.089825
     },
-    "default_zoom": 18,
+    "default_zoom": 17,
     "southwest": {
-      "lat": 32.592,
-      "lng": 44.042
+      "lat": 32.59546,
+      "lng": 44.085424
     },
     "northeast": {
-      "lat": 32.5965,
-      "lng": 44.0475
-    }
+      "lat": 32.605519,
+      "lng": 44.094227
+    },
+    "polygon": [
+      [
+        32.603367,
+        44.085833
+      ],
+      [
+        32.599047,
+        44.086638
+      ],
+      [
+        32.595938,
+        44.087954
+      ],
+      [
+        32.595646,
+        44.090431
+      ],
+      [
+        32.597275,
+        44.09384
+      ],
+      [
+        32.604439,
+        44.091872
+      ],
+      [
+        32.605225,
+        44.089406
+      ],
+      [
+        32.605275,
+        44.08624
+      ]
+    ]
   },
   "buildings": [
     {
@@ -38,8 +74,8 @@
       "category": "gate",
       "image": null,
       "location": {
-        "lat": 32.593,
-        "lng": 44.044
+        "lat": 32.60459694986875,
+        "lng": 44.089359960884295
       },
       "entrance_node": "n-gate",
       "subscription_status": "free",
@@ -55,21 +91,369 @@
       "floors": [],
       "tags": [
         "بوابة",
-        "مدخل"
+        "مدخل",
+        "gate",
+        "entrance"
+      ]
+    },
+    {
+      "id": "b-lib",
+      "slug": "central_library",
+      "name": {
+        "ar": "المكتبة المركزية",
+        "en": "Central Library"
+      },
+      "category": "library",
+      "image": null,
+      "location": {
+        "lat": 32.603909221536135,
+        "lng": 44.09146933454336
+      },
+      "entrance_node": "n-lib",
+      "subscription_status": "active",
+      "expires_at": "2026-06-30",
+      "features": {
+        "routing": true,
+        "indoor_floors": true,
+        "announcements": true,
+        "links": true,
+        "staff_directory": true,
+        "events": true
+      },
+      "floors": [
+        {
+          "level": 1,
+          "name": {
+            "ar": "الطابق الأرضي",
+            "en": "Ground Floor"
+          },
+          "rooms": [
+            {
+              "id": "lib-read",
+              "name": {
+                "ar": "قاعة المطالعة",
+                "en": "Reading Hall"
+              },
+              "number": "R1",
+              "directions": {
+                "ar": "ادخل من المدخل الرئيسي، القاعة أمامك مباشرة",
+                "en": "Enter the main entrance; the hall is straight ahead"
+              },
+              "image": null
+            },
+            {
+              "id": "lib-desk",
+              "name": {
+                "ar": "مكتب الاستعارة",
+                "en": "Lending Desk"
+              },
+              "number": "D1",
+              "directions": {
+                "ar": "على يسار المدخل مباشرة",
+                "en": "Immediately on the left of the entrance"
+              },
+              "image": null
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "name": {
+            "ar": "الطابق الأول",
+            "en": "First Floor"
+          },
+          "rooms": [
+            {
+              "id": "lib-arch",
+              "name": {
+                "ar": "الأرشيف والدوريات",
+                "en": "Archives & Periodicals"
+              },
+              "number": "A1",
+              "directions": {
+                "ar": "اصعد الدرج على اليسار للطابق الأول، الأرشيف في نهاية الممر",
+                "en": "Take the stairs on the left to the first floor; archives are at the end of the corridor"
+              },
+              "image": null
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "مكتبة",
+        "library"
+      ]
+    },
+    {
+      "id": "b-dorms",
+      "slug": "dorms",
+      "name": {
+        "ar": "الأقسام الداخلية",
+        "en": "Student Dormitories"
+      },
+      "category": "dorm",
+      "image": null,
+      "location": {
+        "lat": 32.602933694638764,
+        "lng": 44.08637413526982
+      },
+      "entrance_node": "n-dorms",
+      "subscription_status": "free",
+      "expires_at": null,
+      "features": {
+        "routing": true,
+        "indoor_floors": false,
+        "announcements": false,
+        "links": false,
+        "staff_directory": false,
+        "events": false
+      },
+      "floors": [],
+      "tags": [
+        "سكن",
+        "أقسام داخلية",
+        "dorm",
+        "housing"
+      ]
+    },
+    {
+      "id": "b-garage",
+      "slug": "garage",
+      "name": {
+        "ar": "كراج الجامعة",
+        "en": "University Garage"
+      },
+      "category": "parking",
+      "image": null,
+      "location": {
+        "lat": 32.604719273579825,
+        "lng": 44.086589741360264
+      },
+      "entrance_node": "n-garage",
+      "subscription_status": "free",
+      "expires_at": null,
+      "features": {
+        "routing": true,
+        "indoor_floors": false,
+        "announcements": false,
+        "links": false,
+        "staff_directory": false,
+        "events": false
+      },
+      "floors": [],
+      "tags": [
+        "كراج",
+        "موقف",
+        "سيارات",
+        "parking"
+      ]
+    },
+    {
+      "id": "b-garage-gate",
+      "slug": "garage_gate",
+      "name": {
+        "ar": "بوابة كراج الجامعة",
+        "en": "Garage Gate"
+      },
+      "category": "gate",
+      "image": null,
+      "location": {
+        "lat": 32.60318915227203,
+        "lng": 44.08709087178679
+      },
+      "entrance_node": "n-garage-gate",
+      "subscription_status": "free",
+      "expires_at": null,
+      "features": {
+        "routing": true,
+        "indoor_floors": false,
+        "announcements": false,
+        "links": false,
+        "staff_directory": false,
+        "events": false
+      },
+      "floors": [],
+      "tags": [
+        "بوابة",
+        "كراج",
+        "gate",
+        "parking"
+      ]
+    },
+    {
+      "id": "b-admin-econ-college",
+      "slug": "admin_econ_college",
+      "name": {
+        "ar": "كلية الإدارة والاقتصاد",
+        "en": "College of Administration and Economics"
+      },
+      "category": "college",
+      "image": null,
+      "location": {
+        "lat": 32.602393852737784,
+        "lng": 44.088628339387846
+      },
+      "entrance_node": "n-admin-econ-college",
+      "subscription_status": "free",
+      "expires_at": null,
+      "features": {
+        "routing": true,
+        "indoor_floors": false,
+        "announcements": false,
+        "links": false,
+        "staff_directory": false,
+        "events": false
+      },
+      "floors": [],
+      "tags": [
+        "كلية",
+        "إدارة",
+        "اقتصاد",
+        "administration",
+        "economics"
+      ]
+    },
+    {
+      "id": "b-law-college",
+      "slug": "law_college",
+      "name": {
+        "ar": "كلية القانون",
+        "en": "College of Law"
+      },
+      "category": "college",
+      "image": null,
+      "location": {
+        "lat": 32.6014815544683,
+        "lng": 44.09085337411213
+      },
+      "entrance_node": "n-law-college",
+      "subscription_status": "free",
+      "expires_at": null,
+      "features": {
+        "routing": true,
+        "indoor_floors": false,
+        "announcements": false,
+        "links": false,
+        "staff_directory": false,
+        "events": false
+      },
+      "floors": [],
+      "tags": [
+        "كلية",
+        "قانون",
+        "law"
+      ]
+    },
+    {
+      "id": "b-presidency",
+      "slug": "presidency",
+      "name": {
+        "ar": "رئاسة الجامعة",
+        "en": "University Presidency"
+      },
+      "category": "admin",
+      "image": null,
+      "location": {
+        "lat": 32.60087920880413,
+        "lng": 44.088172075170576
+      },
+      "entrance_node": "n-presidency",
+      "subscription_status": "free",
+      "expires_at": null,
+      "features": {
+        "routing": true,
+        "indoor_floors": false,
+        "announcements": false,
+        "links": false,
+        "staff_directory": false,
+        "events": false
+      },
+      "floors": [],
+      "tags": [
+        "رئاسة",
+        "إدارة",
+        "presidency",
+        "administration"
+      ]
+    },
+    {
+      "id": "b-cs-deanship",
+      "slug": "cs_deanship",
+      "name": {
+        "ar": "عمادة كلية علوم الحاسوب وتكنولوجيا المعلومات والأمن السيبراني",
+        "en": "Deanship of the College of Computer Science, Information Technology and Cybersecurity"
+      },
+      "category": "admin",
+      "image": null,
+      "location": {
+        "lat": 32.60109499709421,
+        "lng": 44.08713485548459
+      },
+      "entrance_node": "n-cs-deanship",
+      "subscription_status": "free",
+      "expires_at": null,
+      "features": {
+        "routing": true,
+        "indoor_floors": false,
+        "announcements": false,
+        "links": false,
+        "staff_directory": false,
+        "events": false
+      },
+      "floors": [],
+      "tags": [
+        "عمادة",
+        "حاسوب",
+        "dean",
+        "deanship"
+      ]
+    },
+    {
+      "id": "b-caf",
+      "slug": "cafeteria",
+      "name": {
+        "ar": "نادي وكافتيريا الإدارة والاقتصاد",
+        "en": "Administration and Economics Club and Cafeteria"
+      },
+      "category": "cafeteria",
+      "image": null,
+      "location": {
+        "lat": 32.6021329121118,
+        "lng": 44.08756221129535
+      },
+      "entrance_node": "n-caf",
+      "subscription_status": "free",
+      "expires_at": null,
+      "features": {
+        "routing": true,
+        "indoor_floors": false,
+        "announcements": false,
+        "links": false,
+        "staff_directory": false,
+        "events": false
+      },
+      "floors": [],
+      "tags": [
+        "كافتيريا",
+        "نادي",
+        "مطعم",
+        "cafe",
+        "club",
+        "food"
       ]
     },
     {
       "id": "b-cs",
       "slug": "cs_college",
       "name": {
-        "ar": "كلية علوم الحاسوب",
-        "en": "College of Computer Science"
+        "ar": "كلية علوم الحاسوب والأمن السيبراني",
+        "en": "College of Computer Science and Cybersecurity"
       },
       "category": "college",
       "image": null,
       "location": {
-        "lat": 32.5942,
-        "lng": 44.0452
+        "lat": 32.60129879141401,
+        "lng": 44.08990891439177
       },
       "entrance_node": "n-cs",
       "subscription_status": "active",
@@ -192,7 +576,174 @@
       "tags": [
         "كلية",
         "حاسوب",
-        "مختبرات"
+        "مختبرات",
+        "سيبراني",
+        "computer",
+        "cybersecurity"
+      ]
+    },
+    {
+      "id": "b-it-college",
+      "slug": "it_college",
+      "name": {
+        "ar": "كلية تكنولوجيا المعلومات والأمن السيبراني",
+        "en": "College of Information Technology and Cybersecurity"
+      },
+      "category": "college",
+      "image": null,
+      "location": {
+        "lat": 32.601174638085084,
+        "lng": 44.08992386531365
+      },
+      "entrance_node": "n-it-college",
+      "subscription_status": "free",
+      "expires_at": null,
+      "features": {
+        "routing": true,
+        "indoor_floors": false,
+        "announcements": false,
+        "links": false,
+        "staff_directory": false,
+        "events": false
+      },
+      "floors": [],
+      "tags": [
+        "كلية",
+        "تكنولوجيا المعلومات",
+        "سيبراني",
+        "information technology",
+        "cybersecurity"
+      ]
+    },
+    {
+      "id": "b-petroleum-eng",
+      "slug": "petroleum_eng",
+      "name": {
+        "ar": "كلية الهندسة - قسم النفط",
+        "en": "College of Engineering - Petroleum Department"
+      },
+      "category": "college",
+      "image": null,
+      "location": {
+        "lat": 32.60149311801167,
+        "lng": 44.08931301341747
+      },
+      "entrance_node": "n-petroleum-eng",
+      "subscription_status": "free",
+      "expires_at": null,
+      "features": {
+        "routing": true,
+        "indoor_floors": false,
+        "announcements": false,
+        "links": false,
+        "staff_directory": false,
+        "events": false
+      },
+      "floors": [],
+      "tags": [
+        "كلية",
+        "هندسة",
+        "نفط",
+        "engineering",
+        "petroleum"
+      ]
+    },
+    {
+      "id": "b-tourism-college",
+      "slug": "tourism_college",
+      "name": {
+        "ar": "كلية العلوم السياحية",
+        "en": "College of Tourism Sciences"
+      },
+      "category": "college",
+      "image": null,
+      "location": {
+        "lat": 32.60141510645714,
+        "lng": 44.08887342480078
+      },
+      "entrance_node": "n-tourism-college",
+      "subscription_status": "free",
+      "expires_at": null,
+      "features": {
+        "routing": true,
+        "indoor_floors": false,
+        "announcements": false,
+        "links": false,
+        "staff_directory": false,
+        "events": false
+      },
+      "floors": [],
+      "tags": [
+        "كلية",
+        "سياحة",
+        "علوم سياحية",
+        "tourism"
+      ]
+    },
+    {
+      "id": "b-lake",
+      "slug": "lake",
+      "name": {
+        "ar": "بحيرة جامعة كربلاء",
+        "en": "University of Kerbala Lake"
+      },
+      "category": "landmark",
+      "image": null,
+      "location": {
+        "lat": 32.5994501112645,
+        "lng": 44.08721125019527
+      },
+      "entrance_node": "n-lake",
+      "subscription_status": "free",
+      "expires_at": null,
+      "features": {
+        "routing": true,
+        "indoor_floors": false,
+        "announcements": false,
+        "links": false,
+        "staff_directory": false,
+        "events": false
+      },
+      "floors": [],
+      "tags": [
+        "بحيرة",
+        "معلم",
+        "lake",
+        "landmark"
+      ]
+    },
+    {
+      "id": "b-edu-humanities-english",
+      "slug": "edu_humanities_english",
+      "name": {
+        "ar": "كلية التربية للعلوم الإنسانية - قسم اللغة الإنكليزية",
+        "en": "College of Education for Humanities - English Department"
+      },
+      "category": "college",
+      "image": null,
+      "location": {
+        "lat": 32.59884117865293,
+        "lng": 44.08957928924352
+      },
+      "entrance_node": "n-edu-humanities-english",
+      "subscription_status": "free",
+      "expires_at": null,
+      "features": {
+        "routing": true,
+        "indoor_floors": false,
+        "announcements": false,
+        "links": false,
+        "staff_directory": false,
+        "events": false
+      },
+      "floors": [],
+      "tags": [
+        "كلية",
+        "تربية",
+        "إنكليزي",
+        "education",
+        "humanities",
+        "english"
       ]
     },
     {
@@ -205,8 +756,8 @@
       "category": "college",
       "image": null,
       "location": {
-        "lat": 32.5948,
-        "lng": 44.0432
+        "lat": 32.59849901470017,
+        "lng": 44.09070135426632
       },
       "entrance_node": "n-eng",
       "subscription_status": "free",
@@ -280,111 +831,24 @@
       ],
       "tags": [
         "كلية",
-        "هندسة"
+        "هندسة",
+        "engineering"
       ]
     },
     {
-      "id": "b-lib",
-      "slug": "central_library",
+      "id": "b-central-club",
+      "slug": "central_club",
       "name": {
-        "ar": "المكتبة المركزية",
-        "en": "Central Library"
+        "ar": "النادي المركزي",
+        "en": "Central Club"
       },
-      "category": "library",
+      "category": "club",
       "image": null,
       "location": {
-        "lat": 32.5954,
-        "lng": 44.0452
+        "lat": 32.59857440229993,
+        "lng": 44.091365780087735
       },
-      "entrance_node": "n-lib",
-      "subscription_status": "active",
-      "expires_at": "2026-06-30",
-      "features": {
-        "routing": true,
-        "indoor_floors": true,
-        "announcements": true,
-        "links": true,
-        "staff_directory": true,
-        "events": true
-      },
-      "floors": [
-        {
-          "level": 1,
-          "name": {
-            "ar": "الطابق الأرضي",
-            "en": "Ground Floor"
-          },
-          "rooms": [
-            {
-              "id": "lib-read",
-              "name": {
-                "ar": "قاعة المطالعة",
-                "en": "Reading Hall"
-              },
-              "number": "R1",
-              "directions": {
-                "ar": "ادخل من المدخل الرئيسي، القاعة أمامك مباشرة",
-                "en": "Enter the main entrance; the hall is straight ahead"
-              },
-              "image": null
-            },
-            {
-              "id": "lib-desk",
-              "name": {
-                "ar": "مكتب الاستعارة",
-                "en": "Lending Desk"
-              },
-              "number": "D1",
-              "directions": {
-                "ar": "على يسار المدخل مباشرة",
-                "en": "Immediately on the left of the entrance"
-              },
-              "image": null
-            }
-          ]
-        },
-        {
-          "level": 2,
-          "name": {
-            "ar": "الطابق الأول",
-            "en": "First Floor"
-          },
-          "rooms": [
-            {
-              "id": "lib-arch",
-              "name": {
-                "ar": "الأرشيف والدوريات",
-                "en": "Archives & Periodicals"
-              },
-              "number": "A1",
-              "directions": {
-                "ar": "اصعد الدرج على اليسار للطابق الأول، الأرشيف في نهاية الممر",
-                "en": "Take the stairs on the left to the first floor; archives are at the end of the corridor"
-              },
-              "image": null
-            }
-          ]
-        }
-      ],
-      "tags": [
-        "مكتبة",
-        "دراسة"
-      ]
-    },
-    {
-      "id": "b-caf",
-      "slug": "cafeteria",
-      "name": {
-        "ar": "الكافتيريا",
-        "en": "Cafeteria"
-      },
-      "category": "service",
-      "image": null,
-      "location": {
-        "lat": 32.5954,
-        "lng": 44.0464
-      },
-      "entrance_node": "n-caf",
+      "entrance_node": "n-central-club",
       "subscription_status": "free",
       "expires_at": null,
       "features": {
@@ -397,161 +861,652 @@
       },
       "floors": [],
       "tags": [
-        "كافتيريا",
-        "طعام"
+        "نادي",
+        "club"
+      ]
+    },
+    {
+      "id": "b-edu-pure-college",
+      "slug": "edu_pure_college",
+      "name": {
+        "ar": "كلية التربية للعلوم الصرفة",
+        "en": "College of Education for Pure Sciences"
+      },
+      "category": "college",
+      "image": null,
+      "location": {
+        "lat": 32.59771858836417,
+        "lng": 44.08859495644077
+      },
+      "entrance_node": "n-edu-pure-college",
+      "subscription_status": "free",
+      "expires_at": null,
+      "features": {
+        "routing": true,
+        "indoor_floors": false,
+        "announcements": false,
+        "links": false,
+        "staff_directory": false,
+        "events": false
+      },
+      "floors": [],
+      "tags": [
+        "كلية",
+        "تربية",
+        "علوم صرفة",
+        "education",
+        "pure sciences"
+      ]
+    },
+    {
+      "id": "b-edu-club",
+      "slug": "edu_club",
+      "name": {
+        "ar": "نادي التربية",
+        "en": "Education Club"
+      },
+      "category": "club",
+      "image": null,
+      "location": {
+        "lat": 32.59779067602883,
+        "lng": 44.08980339078693
+      },
+      "entrance_node": "n-edu-club",
+      "subscription_status": "free",
+      "expires_at": null,
+      "features": {
+        "routing": true,
+        "indoor_floors": false,
+        "announcements": false,
+        "links": false,
+        "staff_directory": false,
+        "events": false
+      },
+      "floors": [],
+      "tags": [
+        "نادي",
+        "تربية",
+        "club",
+        "education"
+      ]
+    },
+    {
+      "id": "b-dorms-female",
+      "slug": "dorms_female",
+      "name": {
+        "ar": "الأقسام الداخلية للبنات",
+        "en": "Female Students' Dormitories"
+      },
+      "category": "dorm",
+      "image": null,
+      "location": {
+        "lat": 32.59655497190585,
+        "lng": 44.08809830477903
+      },
+      "entrance_node": "n-dorms-female",
+      "subscription_status": "free",
+      "expires_at": null,
+      "features": {
+        "routing": true,
+        "indoor_floors": false,
+        "announcements": false,
+        "links": false,
+        "staff_directory": false,
+        "events": false
+      },
+      "floors": [],
+      "tags": [
+        "سكن",
+        "بنات",
+        "أقسام داخلية",
+        "dorm",
+        "female"
+      ]
+    },
+    {
+      "id": "b-science-college",
+      "slug": "science_college",
+      "name": {
+        "ar": "كلية العلوم",
+        "en": "College of Science"
+      },
+      "category": "college",
+      "image": null,
+      "location": {
+        "lat": 32.59626024687939,
+        "lng": 44.09026903071577
+      },
+      "entrance_node": "n-science-college",
+      "subscription_status": "free",
+      "expires_at": null,
+      "features": {
+        "routing": true,
+        "indoor_floors": false,
+        "announcements": false,
+        "links": false,
+        "staff_directory": false,
+        "events": false
+      },
+      "floors": [],
+      "tags": [
+        "كلية",
+        "علوم",
+        "science"
+      ]
+    },
+    {
+      "id": "b-prayer-hall",
+      "slug": "prayer_hall",
+      "name": {
+        "ar": "مصلى فاطمة الزهراء",
+        "en": "Fatima Al-Zahraa Prayer Hall"
+      },
+      "category": "mosque",
+      "image": null,
+      "location": {
+        "lat": 32.59689237711766,
+        "lng": 44.090183522912994
+      },
+      "entrance_node": "n-prayer-hall",
+      "subscription_status": "free",
+      "expires_at": null,
+      "features": {
+        "routing": true,
+        "indoor_floors": false,
+        "announcements": false,
+        "links": false,
+        "staff_directory": false,
+        "events": false
+      },
+      "floors": [],
+      "tags": [
+        "مصلى",
+        "صلاة",
+        "prayer",
+        "mosque"
+      ]
+    },
+    {
+      "id": "b-supplies",
+      "slug": "supplies",
+      "name": {
+        "ar": "شعبة التجهيزات والمخازن",
+        "en": "Supplies and Warehouses Division"
+      },
+      "category": "facility",
+      "image": null,
+      "location": {
+        "lat": 32.597687780126094,
+        "lng": 44.093276796444705
+      },
+      "entrance_node": "n-supplies",
+      "subscription_status": "free",
+      "expires_at": null,
+      "features": {
+        "routing": true,
+        "indoor_floors": false,
+        "announcements": false,
+        "links": false,
+        "staff_directory": false,
+        "events": false
+      },
+      "floors": [],
+      "tags": [
+        "تجهيزات",
+        "مخازن",
+        "warehouse",
+        "supplies"
       ]
     }
   ],
   "graph_nodes": [
     {
       "id": "n-gate",
-      "lat": 32.593,
-      "lng": 44.044,
+      "lat": 32.60459694986875,
+      "lng": 44.089359960884295,
       "type": "entrance",
       "label": "البوابة الرئيسية"
     },
     {
-      "id": "n-j1",
-      "lat": 32.5936,
-      "lng": 44.0442,
-      "type": "junction",
-      "label": null
-    },
-    {
-      "id": "n-j2",
-      "lat": 32.5942,
-      "lng": 44.0442,
-      "type": "junction",
-      "label": null
-    },
-    {
-      "id": "n-cs",
-      "lat": 32.5942,
-      "lng": 44.045,
-      "type": "entrance",
-      "label": "مدخل كلية علوم الحاسوب"
-    },
-    {
-      "id": "n-j3",
-      "lat": 32.5948,
-      "lng": 44.0442,
-      "type": "junction",
-      "label": null
-    },
-    {
-      "id": "n-eng",
-      "lat": 32.5948,
-      "lng": 44.0434,
-      "type": "entrance",
-      "label": "مدخل كلية الهندسة"
-    },
-    {
-      "id": "n-j4",
-      "lat": 32.5954,
-      "lng": 44.0442,
-      "type": "junction",
-      "label": null
-    },
-    {
       "id": "n-lib",
-      "lat": 32.5954,
-      "lng": 44.045,
+      "lat": 32.603909221536135,
+      "lng": 44.09146933454336,
       "type": "entrance",
-      "label": "مدخل المكتبة المركزية"
+      "label": "المكتبة المركزية"
     },
     {
-      "id": "n-j5",
-      "lat": 32.5954,
-      "lng": 44.0456,
-      "type": "junction",
-      "label": null
+      "id": "n-dorms",
+      "lat": 32.602933694638764,
+      "lng": 44.08637413526982,
+      "type": "entrance",
+      "label": "الأقسام الداخلية"
+    },
+    {
+      "id": "n-garage",
+      "lat": 32.604719273579825,
+      "lng": 44.086589741360264,
+      "type": "entrance",
+      "label": "كراج الجامعة"
+    },
+    {
+      "id": "n-garage-gate",
+      "lat": 32.60318915227203,
+      "lng": 44.08709087178679,
+      "type": "entrance",
+      "label": "بوابة كراج الجامعة"
+    },
+    {
+      "id": "n-admin-econ-college",
+      "lat": 32.602393852737784,
+      "lng": 44.088628339387846,
+      "type": "entrance",
+      "label": "كلية الإدارة والاقتصاد"
+    },
+    {
+      "id": "n-law-college",
+      "lat": 32.6014815544683,
+      "lng": 44.09085337411213,
+      "type": "entrance",
+      "label": "كلية القانون"
+    },
+    {
+      "id": "n-presidency",
+      "lat": 32.60087920880413,
+      "lng": 44.088172075170576,
+      "type": "entrance",
+      "label": "رئاسة الجامعة"
+    },
+    {
+      "id": "n-cs-deanship",
+      "lat": 32.60109499709421,
+      "lng": 44.08713485548459,
+      "type": "entrance",
+      "label": "عمادة كلية علوم الحاسوب وتكنولوجيا المعلومات والأمن السيبراني"
     },
     {
       "id": "n-caf",
-      "lat": 32.5954,
-      "lng": 44.0462,
+      "lat": 32.6021329121118,
+      "lng": 44.08756221129535,
       "type": "entrance",
-      "label": "مدخل الكافتيريا"
+      "label": "نادي وكافتيريا الإدارة والاقتصاد"
+    },
+    {
+      "id": "n-cs",
+      "lat": 32.60129879141401,
+      "lng": 44.08990891439177,
+      "type": "entrance",
+      "label": "كلية علوم الحاسوب والأمن السيبراني"
+    },
+    {
+      "id": "n-it-college",
+      "lat": 32.601174638085084,
+      "lng": 44.08992386531365,
+      "type": "entrance",
+      "label": "كلية تكنولوجيا المعلومات والأمن السيبراني"
+    },
+    {
+      "id": "n-petroleum-eng",
+      "lat": 32.60149311801167,
+      "lng": 44.08931301341747,
+      "type": "entrance",
+      "label": "كلية الهندسة - قسم النفط"
+    },
+    {
+      "id": "n-tourism-college",
+      "lat": 32.60141510645714,
+      "lng": 44.08887342480078,
+      "type": "entrance",
+      "label": "كلية العلوم السياحية"
+    },
+    {
+      "id": "n-lake",
+      "lat": 32.5994501112645,
+      "lng": 44.08721125019527,
+      "type": "entrance",
+      "label": "بحيرة جامعة كربلاء"
+    },
+    {
+      "id": "n-edu-humanities-english",
+      "lat": 32.59884117865293,
+      "lng": 44.08957928924352,
+      "type": "entrance",
+      "label": "كلية التربية للعلوم الإنسانية - قسم اللغة الإنكليزية"
+    },
+    {
+      "id": "n-eng",
+      "lat": 32.59849901470017,
+      "lng": 44.09070135426632,
+      "type": "entrance",
+      "label": "كلية الهندسة"
+    },
+    {
+      "id": "n-central-club",
+      "lat": 32.59857440229993,
+      "lng": 44.091365780087735,
+      "type": "entrance",
+      "label": "النادي المركزي"
+    },
+    {
+      "id": "n-edu-pure-college",
+      "lat": 32.59771858836417,
+      "lng": 44.08859495644077,
+      "type": "entrance",
+      "label": "كلية التربية للعلوم الصرفة"
+    },
+    {
+      "id": "n-edu-club",
+      "lat": 32.59779067602883,
+      "lng": 44.08980339078693,
+      "type": "entrance",
+      "label": "نادي التربية"
+    },
+    {
+      "id": "n-dorms-female",
+      "lat": 32.59655497190585,
+      "lng": 44.08809830477903,
+      "type": "entrance",
+      "label": "الأقسام الداخلية للبنات"
+    },
+    {
+      "id": "n-science-college",
+      "lat": 32.59626024687939,
+      "lng": 44.09026903071577,
+      "type": "entrance",
+      "label": "كلية العلوم"
+    },
+    {
+      "id": "n-prayer-hall",
+      "lat": 32.59689237711766,
+      "lng": 44.090183522912994,
+      "type": "entrance",
+      "label": "مصلى فاطمة الزهراء"
+    },
+    {
+      "id": "n-supplies",
+      "lat": 32.597687780126094,
+      "lng": 44.093276796444705,
+      "type": "entrance",
+      "label": "شعبة التجهيزات والمخازن"
     }
   ],
   "graph_edges": [
     {
       "id": "e-01",
       "from": "n-gate",
-      "to": "n-j1",
-      "weight": 69.3,
+      "to": "n-lib",
+      "weight": 211.9,
       "bidirectional": true,
       "accessible": true
     },
     {
       "id": "e-02",
-      "from": "n-j1",
-      "to": "n-j2",
-      "weight": 66.7,
+      "from": "n-gate",
+      "to": "n-admin-econ-college",
+      "weight": 254.4,
       "bidirectional": true,
       "accessible": true
     },
     {
       "id": "e-03",
-      "from": "n-j2",
-      "to": "n-cs",
-      "weight": 74.9,
+      "from": "n-lib",
+      "to": "n-law-college",
+      "weight": 276,
       "bidirectional": true,
       "accessible": true
     },
     {
       "id": "e-04",
-      "from": "n-j2",
-      "to": "n-j3",
-      "weight": 66.7,
+      "from": "n-dorms",
+      "to": "n-garage",
+      "weight": 199.6,
       "bidirectional": true,
       "accessible": true
     },
     {
       "id": "e-05",
-      "from": "n-j3",
-      "to": "n-eng",
-      "weight": 74.9,
+      "from": "n-dorms",
+      "to": "n-garage-gate",
+      "weight": 72.9,
       "bidirectional": true,
       "accessible": true
     },
     {
       "id": "e-06",
-      "from": "n-j3",
-      "to": "n-j4",
-      "weight": 66.7,
+      "from": "n-dorms",
+      "to": "n-caf",
+      "weight": 142.5,
       "bidirectional": true,
       "accessible": true
     },
     {
       "id": "e-07",
-      "from": "n-j4",
-      "to": "n-lib",
-      "weight": 74.9,
+      "from": "n-garage",
+      "to": "n-garage-gate",
+      "weight": 176.5,
       "bidirectional": true,
       "accessible": true
     },
     {
       "id": "e-08",
-      "from": "n-lib",
-      "to": "n-j5",
-      "weight": 56.2,
+      "from": "n-garage-gate",
+      "to": "n-caf",
+      "weight": 125.5,
       "bidirectional": true,
       "accessible": true
     },
     {
       "id": "e-09",
-      "from": "n-j5",
+      "from": "n-admin-econ-college",
       "to": "n-caf",
-      "weight": 56.2,
+      "weight": 104,
       "bidirectional": true,
       "accessible": true
     },
     {
       "id": "e-10",
+      "from": "n-admin-econ-college",
+      "to": "n-tourism-college",
+      "weight": 111.2,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-11",
+      "from": "n-law-college",
+      "to": "n-cs",
+      "weight": 90.8,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-12",
+      "from": "n-law-college",
+      "to": "n-it-college",
+      "weight": 93.5,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-13",
+      "from": "n-presidency",
+      "to": "n-cs-deanship",
+      "weight": 100.1,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-14",
+      "from": "n-presidency",
+      "to": "n-tourism-college",
+      "weight": 88.7,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-15",
+      "from": "n-presidency",
+      "to": "n-lake",
+      "weight": 182.6,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-16",
+      "from": "n-cs-deanship",
+      "to": "n-caf",
+      "weight": 122.2,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-17",
+      "from": "n-cs-deanship",
+      "to": "n-lake",
+      "weight": 183,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-18",
       "from": "n-cs",
-      "to": "n-lib",
-      "weight": 133.4,
+      "to": "n-it-college",
+      "weight": 13.9,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-19",
+      "from": "n-cs",
+      "to": "n-petroleum-eng",
+      "weight": 59.9,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-20",
+      "from": "n-it-college",
+      "to": "n-petroleum-eng",
+      "weight": 67.3,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-21",
+      "from": "n-petroleum-eng",
+      "to": "n-tourism-college",
+      "weight": 42.1,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-22",
+      "from": "n-lake",
+      "to": "n-edu-humanities-english",
+      "weight": 231.9,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-23",
+      "from": "n-edu-humanities-english",
+      "to": "n-eng",
+      "weight": 111.8,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-24",
+      "from": "n-edu-humanities-english",
+      "to": "n-central-club",
+      "weight": 170,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-25",
+      "from": "n-edu-humanities-english",
+      "to": "n-edu-club",
+      "weight": 118.7,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-26",
+      "from": "n-eng",
+      "to": "n-central-club",
+      "weight": 62.8,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-27",
+      "from": "n-eng",
+      "to": "n-edu-club",
+      "weight": 115.2,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-28",
+      "from": "n-eng",
+      "to": "n-supplies",
+      "weight": 257.6,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-29",
+      "from": "n-central-club",
+      "to": "n-supplies",
+      "weight": 204.4,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-30",
+      "from": "n-edu-pure-college",
+      "to": "n-edu-club",
+      "weight": 113.5,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-31",
+      "from": "n-edu-pure-college",
+      "to": "n-dorms-female",
+      "weight": 137.5,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-32",
+      "from": "n-edu-club",
+      "to": "n-science-college",
+      "weight": 175.7,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-33",
+      "from": "n-edu-club",
+      "to": "n-prayer-hall",
+      "weight": 106,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-34",
+      "from": "n-dorms-female",
+      "to": "n-prayer-hall",
+      "weight": 198.9,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-35",
+      "from": "n-science-college",
+      "to": "n-prayer-hall",
+      "weight": 70.7,
       "bidirectional": true,
       "accessible": true
     }
