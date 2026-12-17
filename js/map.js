@@ -26,7 +26,12 @@
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     options: { maxNativeZoom: 19, maxZoom: 22, crossOrigin: true, attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community' }
   };
-  const BASE_ICON = { dark: '🌙', satellite: '🛰️' };
+  /* أيقونات الزر (تمثّل الطبقة التي سيُنتقل إليها): كرة أرضية للقمر الصناعي، وهلال للداكن */
+  const SVG_OPEN = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+  const BASE_ICON = {
+    satellite: SVG_OPEN + '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg>',
+    dark: SVG_OPEN + '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>'
+  };
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -89,9 +94,11 @@
     }
 
     /**
-     * زر تبديل الطبقات (Leaflet control تحت أزرار التكبير): خياران بنص مترجم.
-     * @param {(key:string)=>string} label  يعيد اسم الطبقة بلغة الواجهة (من i18n)
-     * @param {(name:string)=>void} onChange يُستدعى عند اختيار المستخدم (للحفظ)
+     * زر تبديل الطبقة: أيقونة واحدة مدمجة بنفس حجم ومحاذاة أزرار التكبير (تحتها مباشرة).
+     * ضغطة واحدة تبدّل بين dark و satellite؛ الأيقونة تُظهر الطبقة التي سيُنتقل إليها،
+     * وaria-label/title يصفان الإجراء بلغة الواجهة.
+     * @param {(key:string)=>string} label  يعيد نصاً مترجماً (من i18n): layer_to_satellite | layer_to_dark
+     * @param {(name:string)=>void} onChange يُستدعى بعد التبديل (للحفظ)
      */
     addLayerSwitcher(label, onChange) {
       const self = this;
@@ -100,39 +107,33 @@
         options: { position: 'topleft' },
         onAdd() {
           const box = L.DomUtil.create('div', 'layer-sw glass');
-          box.setAttribute('role', 'group');
-          BASES.forEach((k) => {
-            const b = L.DomUtil.create('button', 'layer-sw__opt', box);
-            b.type = 'button'; b.dataset.base = k;
-            L.DomEvent.disableClickPropagation(b);
-            L.DomEvent.on(b, 'click', () => { self.setBase(k); if (onChange) onChange(k); });
+          const btn = L.DomUtil.create('button', 'layer-sw__btn', box);
+          btn.type = 'button';
+          L.DomEvent.disableClickPropagation(box);
+          L.DomEvent.on(btn, 'click', () => {
+            const next = self.base === 'dark' ? 'satellite' : 'dark';
+            self.setBase(next);
+            if (onChange) onChange(next);
           });
-          self._layerBox = box;
+          self._layerBox = box; self._layerBtn = btn;
           return box;
         }
       });
       this._layerCtl = new Ctl().addTo(this.map);
-      this.refreshLayerLabels();
-    }
-
-    /** يحدّث نصوص زر الطبقات (عند تبديل اللغة) */
-    refreshLayerLabels() {
-      if (!this._layerBox) return;
-      this._layerBox.querySelectorAll('.layer-sw__opt').forEach((b) => {
-        const k = b.dataset.base;
-        b.innerHTML = `<span aria-hidden="true">${BASE_ICON[k]}</span><span>${esc(this._layerLabel('layer_' + k))}</span>`;
-      });
-      this._layerBox.setAttribute('aria-label', this._layerLabel('layer_group'));
       this._syncLayerControl();
     }
 
+    /** يحدّث النص المترجم (عند تبديل اللغة) */
+    refreshLayerLabels() { this._syncLayerControl(); }
+
     _syncLayerControl() {
-      if (!this._layerBox) return;
-      this._layerBox.querySelectorAll('.layer-sw__opt').forEach((b) => {
-        const on = b.dataset.base === this.base;
-        b.classList.toggle('is-on', on);
-        b.setAttribute('aria-pressed', String(on));
-      });
+      if (!this._layerBtn) return;
+      const next = this.base === 'dark' ? 'satellite' : 'dark';
+      const text = this._layerLabel('layer_to_' + next);
+      this._layerBtn.innerHTML = BASE_ICON[next];
+      this._layerBtn.setAttribute('aria-label', text);
+      this._layerBtn.title = text;
+      this._layerBtn.classList.toggle('is-sat', this.base === 'satellite');
     }
 
     /** minZoom تلقائي: حدود الجامعة كاملة داخل الشاشة، دون تصغير أكثر من اللازم */
