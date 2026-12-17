@@ -551,7 +551,8 @@
     const pv = state.preview;
     if (!pv || pv.dest !== state.selectedId) return '';
     const play = tr(pv.playing ? 'pv_pause' : 'pv_play');
-    return `<div class="preview" role="group" aria-label="${esc(tr('pv_group'))}">
+    return `<div class="pv-hint" role="note">ℹ️ ${esc(tr('pv_hint'))}</div>
+    <div class="preview" role="group" aria-label="${esc(tr('pv_group'))}">
       <button class="pv-btn" data-act="pv-prev" type="button">⏮ ${esc(tr('pv_prev'))}</button>
       <button class="pv-btn pv-btn--play${pv.playing ? ' is-on' : ''}" data-act="pv-play" type="button" aria-label="${esc(play)}">${pv.playing ? '⏸ ' : '▶ '}${esc(play)}</button>
       <button class="pv-btn pv-btn--speed" data-act="pv-speed" type="button" aria-label="${esc(tr('pv_speed', { x: PV_MULTS[state.pvMul] }))}" title="${esc(tr('pv_speed', { x: PV_MULTS[state.pvMul] }))}">${PV_MULTS[state.pvMul]}x</button>

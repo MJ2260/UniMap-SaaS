@@ -253,6 +253,7 @@ html[dir=ltr] .mk { direction: ltr; }
 .btn--primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-color: transparent; color: #fff; box-shadow: 0 8px 22px var(--accent-glow); }
 .btn.is-on { background: rgba(61, 220, 151, 0.18); border-color: rgba(61, 220, 151, 0.5); color: var(--ok); }
 .btn:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+.pv-hint { margin-top: 12px; padding: 8px 12px; border-radius: 14px; font-size: 12px; line-height: 1.6; color: var(--text); background: var(--accent-soft); border: 1px solid var(--accent-glow); }
 .preview { display: flex; gap: 8px; margin-top: 10px; }
 .pv-btn { flex: 1; height: 40px; padding-inline: 8px; border-radius: 14px; border: 1px solid var(--stroke); background: rgba(255, 255, 255, 0.08); font-weight: 700; font-size: 13px; white-space: nowrap; }
 .pv-btn:active { transform: scale(0.97); }
