@@ -11,7 +11,7 @@
  *
  * عند تعديل أي ملف واجهة بشكل يكسر التوافق مع النسخة القديمة: ارفع رقم VERSION.
  */
-const VERSION = 'v4'; // v4: تنسيق جديد لـ admin.css (كاش SWR كان سيعرض القديم مرة)؛ v3: manifest ثابت بدل Blob؛ v2: إصلاح استبدال admin.html بـ index.html
+const VERSION = 'v5'; // v5: دعم AR/EN (ملف js/i18n.js جديد وتغيّر app/index/style)؛ v4: تنسيق جديد لـ admin.css (كاش SWR كان سيعرض القديم مرة)؛ v3: manifest ثابت بدل Blob؛ v2: إصلاح استبدال admin.html بـ index.html
 const SHELL = `unimap-shell-${VERSION}`;
 const DATA = `unimap-data-${VERSION}`;
 const TILES = `unimap-tiles-${VERSION}`;
@@ -22,7 +22,7 @@ const DATA_TIMEOUT_MS = 3000;
 
 const SHELL_FILES = [
   './', 'index.html', 'manifest.json', 'css/style.css',
-  'js/features.js', 'js/router.js', 'js/map.js', 'js/app.js', 'js/pwa.js',
+  'js/features.js', 'js/router.js', 'js/i18n.js', 'js/map.js', 'js/app.js', 'js/pwa.js',
   'assets/icons/icon-192.png', 'assets/icons/icon-512.png',
   'data/tenants/uok-demo.json'
 ];

@@ -5,7 +5,6 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ICON = { gate: '🚪', college: '🎓', library: '📚', service: '☕' };
-  const LANG = 'ar';
   const DEFAULT_TENANT = 'uok-demo';
   const PLANS = ['per_college', 'campus_wide'];
 
@@ -17,7 +16,8 @@
     results: [], active: -1
   };
 
-  const T = (o) => (o && (o[LANG] || o.ar)) || '';
+  const T = (o) => I18n.pick(o);          // اسم ثنائي اللغة: الإنجليزي إن وُجد وإلا العربي
+  const tr = (k, p) => I18n.t(k, p);      // نص واجهة مترجم
   const bldById = (id) => state.tenant.buildings.find((b) => b.id === id);
   const resolve = (b) => Features.resolve(b, state.plan);
 
@@ -47,26 +47,28 @@
     const now = Date.now();
     if (now - lastBoundary < 3000) return;
     lastBoundary = now;
-    toast('هذا حد الحرم الجامعي', false, 2200);
+    toast(tr('boundary'), false, 2200);
   }
 
   /* ---------- التحميل ---------- */
   async function init() {
     const params = new URLSearchParams(location.search);
     const tenantId = params.get('tenant') || DEFAULT_TENANT;
-    if (!/^[a-z0-9-]+$/.test(tenantId)) return showFatal('معرّف الجامعة في الرابط غير صالح.');
+    I18n.set(I18n.detect()); I18n.apply();   // لغة أولية (?lang ← المحفوظة ← ar) قبل تحميل الجامعة
+    if (!/^[a-z0-9-]+$/.test(tenantId)) return showFatal(tr('fatal_bad_id'));
     state.tenantId = tenantId;
 
     try {
       const res = await fetch(`data/tenants/${tenantId}.json`, { cache: 'no-cache' });
-      if (res.status === 404) return showFatal(`الجامعة «${tenantId}» غير موجودة.`);
+      if (res.status === 404) return showFatal(tr('fatal_404', { id: tenantId }));
       if (!res.ok) throw new Error(res.status);
       state.tenant = await res.json();
     } catch (e) {
-      return showFatal('تعذّر تحميل بيانات الجامعة. تحقق من الاتصال، أو شغّل المشروع عبر خادم محلي (راجع README).');
+      return showFatal(tr('fatal_load'));
     }
 
     const t = state.tenant;
+    I18n.set(I18n.detect(t.info.default_language)); I18n.apply();   // الافتراضية للجامعة إن لم تُحدَّد/تُحفظ لغة
     const planParam = params.get('plan');
     state.plan = PLANS.includes(planParam) ? planParam : (PLANS.includes(t.info.university_plan) ? t.info.university_plan : 'per_college');
     applyIdentity(t, tenantId);
@@ -77,7 +79,7 @@
       onMapClick: () => { hideResults(); dismissSheet(); },
       onBoundary: boundaryToast
     });
-    state.view.renderBuildings(t.buildings, resolve, LANG);
+    state.view.renderBuildings(t.buildings, resolve, I18n.lang);
 
     bindUI();
     syncPlanButtons();
@@ -91,18 +93,23 @@
     const color = info.accent_color || info.primary_color; // primary_color: اسم قديم (v3)
     if (/^#[0-9a-f]{3,8}$/i.test(color || '')) document.documentElement.style.setProperty('--accent', color);
     document.title = `${name} — UniMap`;
-    $('searchInput').placeholder = `ابحث في ${name}…`;
+    $('searchInput').placeholder = tr('search_in', { name });
 
     const brand = $('brand');
     brand.title = name;
-    brand.textContent = '';
-    if (info.logo && /^[\w./-]+$/.test(info.logo)) {
-      const img = new Image();
-      img.alt = name;
-      img.onload = () => brand.replaceChildren(img);
-      img.src = info.logo;
+    // عند تبديل اللغة نُبقي الشعار إن كان صورة محمّلة، ونحدّث الحرف الأول فقط
+    const logoImg = brand.querySelector('img');
+    if (logoImg) logoImg.alt = name;
+    else {
+      brand.textContent = '';
+      if (info.logo && /^[\w./-]+$/.test(info.logo)) {
+        const img = new Image();
+        img.alt = name;
+        img.onload = () => brand.replaceChildren(img);
+        img.src = info.logo;
+      }
+      if (!brand.firstChild) brand.textContent = [...name][0] || '🎓';
     }
-    if (!brand.firstChild) brand.textContent = [...name][0] || '🎓';
     // ملاحظة: manifest ثابت (manifest.json) عمداً؛ manifest الـ Blob كان يمنع تثبيت PWA على Chrome (انظر DECISIONS_LOG الخطوة 10)
   }
 
@@ -111,7 +118,7 @@
     const d = document.createElement('div');
     d.className = 'fatal glass';
     const p = document.createElement('p'); p.textContent = msg;
-    const a = document.createElement('a'); a.href = './'; a.textContent = 'فتح الجامعة الافتراضية';
+    const a = document.createElement('a'); a.href = './'; a.textContent = tr('fatal_open');
     d.append(p, a);
     document.body.append(d);
   }
@@ -121,10 +128,10 @@
     if (!param) return;
     const q = param.trim().toLowerCase();
     const bld = state.tenant.buildings.find((b) => b.slug === q || b.id === q || b.id === 'b-' + q);
-    if (!bld) return toast('لم يتم التعرف على الوجهة في الرابط', true);
+    if (!bld) return toast(tr('dest_unknown'), true);
     selectBuilding(bld.id, null, { noFly: true });
     showRoute();
-    toast(`${state.start.source === 'url' ? 'أنت الآن قرب: ' + state.start.label + ' · ' : ''}الوجهة: ${T(bld.name)}`);
+    toast(`${state.start.source === 'url' ? tr('near_you', { place: startLabel() }) + ' · ' : ''}${tr('dest_is', { name: T(bld.name) })}`);
   }
 
   /* ---------- نقطة البداية ---------- */
@@ -149,21 +156,28 @@
   function initStart(param) {
     let nodeId = param ? findStartNode(param) : null;
     let source = 'url';
-    if (param && !nodeId) toast('لم يتم التعرف على نقطة البداية في الرابط، سنبدأ من البوابة الرئيسية', true);
+    if (param && !nodeId) toast(tr('start_unknown'), true);
     if (!nodeId) {
       const gate = state.tenant.buildings.find((b) => b.category === 'gate');
       nodeId = gate ? gate.entrance_node : state.tenant.graph_nodes[0].id;
       source = 'default';
     }
     setStart({ nodeId, source });
-    if (source === 'url' && !new URLSearchParams(location.search).get('to')) toast(`أنت الآن قرب: ${nodeLabel(nodeId)}`);
+    if (source === 'url' && !new URLSearchParams(location.search).get('to')) toast(tr('near_you', { place: nodeLabel(nodeId) }));
   }
 
-  function setStart({ nodeId, latlng, label, source }) {
+  /** اسم نقطة البداية بلغة الواجهة الحالية (يُحسب عند العرض كي يتبدّل مع اللغة) */
+  function startLabel() {
+    const place = nodeLabel(state.start.nodeId);
+    return state.start.source === 'gps' ? tr('live_near', { place }) : place;
+  }
+  function renderStartChip() { $('startChipText').textContent = tr('start_prefix', { place: startLabel() }); }
+
+  function setStart({ nodeId, latlng, source }) {
     const n = state.graph.nodes.get(nodeId);
-    state.start = { nodeId, latlng: latlng || { lat: n.lat, lng: n.lng }, label: label || nodeLabel(nodeId), source };
-    state.view.setStartMarker(source === 'gps' ? [n.lat, n.lng] : [n.lat, n.lng]);
-    $('startChipText').textContent = 'البداية: ' + state.start.label;
+    state.start = { nodeId, latlng: latlng || { lat: n.lat, lng: n.lng }, source };
+    state.view.setStartMarker([n.lat, n.lng]);
+    renderStartChip();
     if (state.selectedId) { refreshRouteIfOn(); renderSheet(); }
   }
 
@@ -186,9 +200,9 @@
     const bld = bldById(state.selectedId);
     if (!bld || !resolve(bld).features.routing) return;
     const r = computeRoute(bld);
-    if (!r) return toast('لا يوجد مسار مشي متاح إلى هذه الوجهة', true);
+    if (!r) return toast(tr('no_path_toast'), true);
     state.routeOn = true;
-    if (r.latlngs.length < 2 || r.distance < 1) { state.view.clearRoute(); toast('أنت عند هذه البناية بالفعل'); }
+    if (r.latlngs.length < 2 || r.distance < 1) { state.view.clearRoute(); toast(tr('already_here')); }
     else state.view.drawRoute(r.latlngs, sheetH());
     renderSheet();
   }
@@ -269,11 +283,11 @@
     bar.setAttribute('aria-hidden', String(!show));
     if (!show) return;
     const r = resolve(bld).features.routing ? computeRoute(bld) : null;
-    const info = !r ? 'لا يوجد مسار متاح' : r.distance < 1 ? 'وصلت إلى الوجهة 👋'
-      : Router.formatDistance(r.distance) + ' · ' + Router.formatDuration(r.seconds);
+    const info = !r ? tr('mini_no_path') : r.distance < 1 ? tr('arrived')
+      : I18n.distance(r.distance) + ' · ' + I18n.duration(r.seconds);
     bar.innerHTML = `<div class="mini__info"><b>${esc(T(bld.name))}</b><span>${esc(info)}</span></div>
-      <button class="mini__btn" data-act="details" type="button">التفاصيل</button>
-      <button class="mini__btn mini__btn--danger" data-act="cancel" type="button">إلغاء المسار</button>`;
+      <button class="mini__btn" data-act="details" type="button">${esc(tr('details'))}</button>
+      <button class="mini__btn mini__btn--danger" data-act="cancel" type="button">${esc(tr('cancel_route'))}</button>`;
   }
 
   function renderSheet() {
@@ -286,28 +300,28 @@
 
     let stats = '';
     if (f.routing) {
-      if (!route) stats = '<div class="note note--warn">لا يوجد مسار مشي متاح إلى هذه الوجهة.</div>';
-      else if (route.distance < 1) stats = '<div class="note note--info">أنت عند هذه البناية الآن 👋</div>';
+      if (!route) stats = `<div class="note note--warn">${esc(tr('note_nopath'))}</div>`;
+      else if (route.distance < 1) stats = `<div class="note note--info">${esc(tr('note_here'))}</div>`;
       else stats = `<div class="stats">
-        <div class="stat"><b>${Router.formatDistance(route.distance)}</b><span>المسافة من: ${esc(state.start.label)}</span></div>
-        <div class="stat"><b>${Router.formatDuration(route.seconds)}</b><span>مشياً (${Router.WALK_SPEED} م/ث)</span></div></div>`;
+        <div class="stat"><b>${esc(I18n.distance(route.distance))}</b><span>${esc(tr('dist_from', { place: startLabel() }))}</span></div>
+        <div class="stat"><b>${esc(I18n.duration(route.seconds))}</b><span>${esc(tr('walking', { speed: Router.WALK_SPEED }))}</span></div></div>`;
     }
 
     let notes = '';
     if (fx.locked) {
-      notes += '<div class="note note--locked">🔒 الميزات الإضافية لهذه البناية غير مفعّلة حالياً. التوجيه إليها متاح دائماً.</div>';
+      notes += `<div class="note note--locked">${esc(tr('locked_note'))}</div>`;
     } else if (fx.expired) {
-      notes += `<div class="note note--warn">⏳ انتهى اشتراك هذه البناية بتاريخ ${esc(bld.expires_at)}، لذلك تعمل حالياً بالميزات الأساسية (التوجيه فقط).</div>`;
+      notes += `<div class="note note--warn">${esc(tr('expired_note', { date: bld.expires_at }))}</div>`;
     } else if (!f.indoor_floors && bld.floors.length) {
-      notes += '<div class="note note--info">ℹ️ تفاصيل الطوابق والقاعات وإرشادات الوصول متاحة للبنايات المشتركة.</div>';
+      notes += `<div class="note note--info">${esc(tr('floors_info'))}</div>`;
     }
 
     let floors = '';
     if (f.indoor_floors && bld.floors.length) {
-      floors = '<div class="floors"><h3>الطوابق والقاعات</h3>' + bld.floors.map((fl, i) => {
+      floors = `<div class="floors"><h3>${esc(tr('floors_h'))}</h3>` + bld.floors.map((fl, i) => {
         const hasHit = fl.rooms.some((r) => r.id === state.roomId);
         const open = hasHit || (!state.roomId && i === 0);
-        return `<details class="floor"${open ? ' open' : ''}><summary><span>${esc(T(fl.name))}</span><small>${fl.rooms.length} قاعات</small></summary>` +
+        return `<details class="floor"${open ? ' open' : ''}><summary><span>${esc(T(fl.name))}</span><small>${esc(I18n.rooms(fl.rooms.length))}</small></summary>` +
           fl.rooms.map((r) => `<div class="room${r.id === state.roomId ? ' is-hit' : ''}" data-room="${esc(r.id)}">
             <div class="room__top"><span>${esc(T(r.name))}</span><span class="room__num">${esc(r.number)}</span></div>
             <p class="room__dir">🧭 ${esc(T(r.directions))}</p>
@@ -321,15 +335,15 @@
       <div class="s-head">
         <div class="s-ico">${ICON[bld.category] || '📍'}</div>
         <div><h2 class="s-title">${esc(T(bld.name))}</h2>
-          <div class="s-en">${esc(bld.name.en || '')}</div>
-          <span class="badge badge--${fx.tone}">${esc(fx.label)}</span></div>
+          <div class="s-en" dir="${I18n.other() === 'ar' ? 'rtl' : 'ltr'}">${esc(bld.name[I18n.other()] || '')}</div>
+          <span class="badge badge--${fx.tone}">${esc(I18n.status(fx.status))}</span></div>
       </div>
       ${stats}
       <div class="actions">
-        <button class="btn btn--primary" data-act="${state.routeOn ? 'hide' : 'route'}" ${canRoute ? '' : 'disabled'}>${state.routeOn ? 'إخفاء المسار' : 'عرض المسار'}</button>
-        <button class="btn${gpsOn ? ' is-on' : ''}" data-act="gps" ${f.routing ? '' : 'disabled'}>${gpsOn ? '● إيقاف التتبع الحي' : 'تتبع موقعي الحي (GPS)'}</button>
+        <button class="btn btn--primary" data-act="${state.routeOn ? 'hide' : 'route'}" ${canRoute ? '' : 'disabled'}>${esc(state.routeOn ? tr('hide_route') : tr('show_route'))}</button>
+        <button class="btn${gpsOn ? ' is-on' : ''}" data-act="gps" ${f.routing ? '' : 'disabled'}>${esc(gpsOn ? tr('gps_on') : tr('gps_off'))}</button>
       </div>
-      ${f.routing && !isStartHere ? '<button class="link-btn" data-act="setstart">📍 اجعل هذه البناية نقطة البداية</button>' : ''}
+      ${f.routing && !isStartHere ? `<button class="link-btn" data-act="setstart">${esc(tr('set_start'))}</button>` : ''}
       ${notes}${floors}`;
     renderMini();
   }
@@ -339,13 +353,14 @@
     const items = [];
     state.tenant.buildings.forEach((b) => {
       const fx = resolve(b);
-      items.push({ type: 'b', bid: b.id, icon: ICON[b.category] || '📍', title: T(b.name), sub: 'بناية',
-        hay: norm([b.name.ar, b.name.en, (b.tags || []).join(' '), 'بناية'].join(' ')) });
+      // البحث يطابق الاسمين العربي والإنجليزي معاً بغض النظر عن لغة الواجهة
+      items.push({ type: 'b', bid: b.id, icon: ICON[b.category] || '📍', title: T(b.name), sub: tr('type_building'),
+        hay: norm([b.name.ar, b.name.en, (b.tags || []).join(' '), 'بناية building'].join(' ')) });
       if (fx.features.indoor_floors) {
         b.floors.forEach((fl) => fl.rooms.forEach((r) => items.push({
           type: 'r', bid: b.id, rid: r.id, icon: '🚪', title: T(r.name),
-          sub: `${T(fl.name)} · ${T(b.name)} · رقم ${r.number}`,
-          hay: norm([r.name.ar, r.name.en, r.number, fl.name.ar, b.name.ar, b.name.en].join(' '))
+          sub: tr('room_sub', { floor: T(fl.name), building: T(b.name), n: r.number }),
+          hay: norm([r.name.ar, r.name.en, r.number, fl.name.ar, fl.name.en, b.name.ar, b.name.en].join(' '))
         })));
       }
     });
@@ -368,7 +383,7 @@
     ul.innerHTML = state.results.length
       ? state.results.map((it, i) => `<li role="option" data-i="${i}" class="${i === state.active ? 'is-active' : ''}">
           <span class="r-ico">${it.icon}</span><span class="r-main"><div class="r-title">${esc(it.title)}</div><div class="r-sub">${esc(it.sub)}</div></span></li>`).join('')
-      : '<li class="r-empty">لا توجد نتائج مطابقة</li>';
+      : `<li class="r-empty">${esc(tr('no_results'))}</li>`;
     ul.hidden = false;
   }
 
@@ -386,10 +401,10 @@
   /* ---------- GPS الحي ---------- */
   function toggleGps() {
     if (state.gpsId !== null) return stopGps(true);
-    if (!navigator.geolocation) return toast('المتصفح لا يدعم تحديد الموقع', true);
+    if (!navigator.geolocation) return toast(tr('gps_unsupported'), true);
     state.gpsWarned = false;
     state.gpsId = navigator.geolocation.watchPosition(onPosition, onGpsError, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
-    toast('جارٍ تحديد موقعك…');
+    toast(tr('gps_locating'));
     renderSheet();
   }
 
@@ -397,24 +412,24 @@
     if (state.gpsId !== null) navigator.geolocation.clearWatch(state.gpsId);
     state.gpsId = null;
     state.view.clearUserLocation();
-    if (announce) toast('تم إيقاف التتبع الحي');
+    if (announce) toast(tr('gps_stopped'));
     if (state.selectedId) renderSheet();
   }
 
   function onPosition(pos) {
     const ll = { lat: pos.coords.latitude, lng: pos.coords.longitude };
     if (!state.view.inBounds(ll, 0.15)) {
-      if (!state.gpsWarned) { toast('أنت خارج حدود الحرم الجامعي حالياً، سيبقى التوجيه من نقطة البداية الحالية', true); state.gpsWarned = true; }
+      if (!state.gpsWarned) { toast(tr('gps_outside'), true); state.gpsWarned = true; }
       return;
     }
     state.gpsWarned = false;
     state.view.setUserLocation([ll.lat, ll.lng], pos.coords.accuracy);
     const near = Router.nearestNode(state.graph, ll);
-    if (near) setStart({ nodeId: near.node.id, latlng: ll, label: 'موقعك الحي (قرب ' + nodeLabel(near.node.id) + ')', source: 'gps' });
+    if (near) setStart({ nodeId: near.node.id, latlng: ll, source: 'gps' });
   }
 
   function onGpsError(err) {
-    const msg = err.code === 1 ? 'تم رفض إذن الموقع. فعّله من إعدادات المتصفح.' : 'تعذّر تحديد موقعك حالياً.';
+    const msg = err.code === 1 ? tr('gps_denied') : tr('gps_fail');
     toast(msg, true);
     stopGps(false);
   }
@@ -428,7 +443,7 @@
     if (plan === state.plan) return;
     state.plan = plan;
     syncPlanButtons();
-    state.view.renderBuildings(state.tenant.buildings, resolve, LANG);
+    state.view.renderBuildings(state.tenant.buildings, resolve, I18n.lang);
     state.view.setSelected(state.selectedId);
     if (state.selectedId) {
       const bld = bldById(state.selectedId);
@@ -436,7 +451,23 @@
       renderSheet();
     }
     if (!$('searchResults').hidden) runSearch();
-    toast(plan === 'campus_wide' ? 'خطة الحرم الكامل: كل الميزات مفعّلة للجميع ✨' : 'خطة حسب الكلية: الميزات حسب اشتراك كل بناية');
+    toast(plan === 'campus_wide' ? tr('plan_campus_toast') : tr('plan_college_toast'));
+  }
+
+  /** تبديل اللغة AR ⇄ EN: يحفظ الاختيار ويعيد رسم كل ما يعتمد على اللغة دون إعادة تحميل */
+  function setLanguage(lang) {
+    I18n.set(lang, true);
+    I18n.apply();
+    const u = new URL(location.href);
+    if (u.searchParams.has('lang')) { u.searchParams.set('lang', I18n.lang); history.replaceState(null, '', u); }
+    applyIdentity(state.tenant, state.tenantId);
+    renderStartChip();
+    state.view.renderBuildings(state.tenant.buildings, resolve, I18n.lang);
+    state.view.setSelected(state.selectedId);
+    if (state.selectedId) renderSheet();
+    renderMini();
+    if (!$('searchResults').hidden) runSearch();
+    $('toast').hidden = true;
   }
 
   /** مقبض السحب: السحب للأسفل يصغّر البطاقة */
@@ -489,6 +520,7 @@
     document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.search')) hideResults(); });
 
     document.querySelectorAll('.demo__opt').forEach((b) => b.addEventListener('click', () => setPlan(b.dataset.plan)));
+    $('langBtn').addEventListener('click', () => setLanguage(I18n.other()));
     $('startChip').addEventListener('click', () => state.view.flyTo([state.start.latlng.lat, state.start.latlng.lng], 18));
     $('sheetClose').addEventListener('click', dismissSheet);
     $('backdrop').addEventListener('pointerdown', (e) => { e.preventDefault(); hideResults(); input.blur(); });
@@ -497,7 +529,7 @@
       const btn = e.target.closest('[data-act]');
       if (!btn) return;
       if (btn.dataset.act === 'details') openSheet();
-      else if (btn.dataset.act === 'cancel') { deselect(); toast('تم إلغاء المسار'); }
+      else if (btn.dataset.act === 'cancel') { deselect(); toast(tr('route_cancelled')); }
     });
     bindDrag();
 
@@ -512,13 +544,13 @@
         const bld = bldById(state.selectedId);
         if (state.gpsId !== null) stopGps(false);
         setStart({ nodeId: bld.entrance_node, source: 'building' });
-        toast(`تم تحديد نقطة البداية: ${T(bld.name)}`);
+        toast(tr('start_set', { name: T(bld.name) }));
       }
     });
   }
 
-  window.addEventListener('offline', () => toast('أنت غير متصل — تعمل الخريطة من الذاكرة المحفوظة', true));
-  window.addEventListener('online', () => toast('عاد الاتصال بالإنترنت'));
+  window.addEventListener('offline', () => toast(tr('offline'), true));
+  window.addEventListener('online', () => toast(tr('online')));
 
   init();
 })();

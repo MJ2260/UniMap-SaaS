@@ -18,27 +18,31 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <div id="map" aria-label="خريطة الحرم الجامعي"></div>
+  <div id="map" aria-label="خريطة الحرم الجامعي" data-i18n-aria="aria_map"></div>
 
   <!-- الشريط العلوي: البحث + التبديل التجريبي -->
   <header class="topbar">
     <div class="search glass">
       <svg class="search__icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm9 16-4.2-4.2"/></svg>
       <input id="searchInput" type="search" autocomplete="off" enterkeyhint="search"
-             placeholder="ابحث عن بناية أو قاعة… (مثل: مختبر، علوم الحاسوب)" aria-label="بحث">
-      <button id="searchClear" class="icon-btn" hidden aria-label="مسح">✕</button>
+             placeholder="ابحث عن بناية أو قاعة… (مثل: مختبر، علوم الحاسوب)" data-i18n-ph="search_default"
+             aria-label="بحث" data-i18n-aria="aria_search">
+      <button id="searchClear" class="icon-btn" hidden aria-label="مسح" data-i18n-aria="aria_clear">✕</button>
       <div id="brand" class="brand" aria-hidden="true"></div>
       <ul id="searchResults" class="results glass" hidden role="listbox"></ul>
     </div>
 
     <div class="chips">
-      <button id="startChip" class="chip glass" type="button" title="نقطة البداية الحالية">
+      <button id="startChip" class="chip glass" type="button" title="نقطة البداية الحالية" data-i18n-title="start_chip_title">
         <span class="chip__dot"></span><span id="startChipText">البداية: —</span>
       </button>
-      <div class="demo glass" role="group" aria-label="تبديل تجريبي لخطة الجامعة">
-        <span class="demo__tag">تجريبي</span>
-        <button class="demo__opt" data-plan="per_college" type="button">حسب الكلية</button>
-        <button class="demo__opt" data-plan="campus_wide" type="button">كل الحرم</button>
+      <div class="chips__end">
+        <div class="demo glass" role="group" aria-label="تبديل تجريبي لخطة الجامعة" data-i18n-aria="demo_group">
+          <span class="demo__tag" data-i18n="demo_tag">تجريبي</span>
+          <button class="demo__opt" data-plan="per_college" type="button" data-i18n="plan_per">حسب الكلية</button>
+          <button class="demo__opt" data-plan="campus_wide" type="button" data-i18n="plan_all">كل الحرم</button>
+        </div>
+        <button id="langBtn" class="lang glass" type="button" lang="en" title="English" data-i18n-title="lang_title" data-i18n="lang_btn">EN</button>
       </div>
     </div>
   </header>
@@ -53,14 +57,15 @@
 
   <!-- البطاقة السفلية -->
   <section id="sheet" class="sheet glass" aria-hidden="true">
-    <div id="sheetGrip" class="sheet__grip" role="button" aria-label="اسحب للأسفل لتصغير البطاقة"></div>
-    <button id="sheetClose" class="icon-btn sheet__close" aria-label="إغلاق">✕</button>
+    <div id="sheetGrip" class="sheet__grip" role="button" aria-label="اسحب للأسفل لتصغير البطاقة" data-i18n-aria="aria_grip"></div>
+    <button id="sheetClose" class="icon-btn sheet__close" aria-label="إغلاق" data-i18n-aria="aria_close">✕</button>
     <div id="sheetBody" class="sheet__body"></div>
   </section>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="js/features.js"></script>
   <script src="js/router.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/map.js"></script>
   <script src="js/app.js"></script>
   <script src="js/pwa.js"></script>
