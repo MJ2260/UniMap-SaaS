@@ -7,7 +7,11 @@
 - [x] تهيئة مستودع Git وملف `.gitignore`
 - [x] إنشاء هيكل المجلدات (`assets`, `css`, `js`, `data/tenants`)
 - [x] كتابة `README.md` وشرح هيكل البيانات
-- [x] إنشاء ملف البيانات التجريبي الفارغ `data/tenants/uok-demo.json`
+- [x] إنشاء ملف البيانات التجريبي `data/tenants/uok-demo.json`
+- [x] تحديث المخطط إلى الإصدار 2: الاشتراكات/الميزات (Feature Flags) والطوابق الداخلية
+- [x] بيانات وهمية: 5 بنايات، 10 عقد، 10 حواف (أوزان Haversine)
+- [x] أول commit: `chore: initial project structure and updated tenant schema`
+- [x] ملفات الاستمرارية: `CLAUDE.md` و`DECISIONS_LOG.md`
 
 ## المرحلة 2: بناء الـ MVP
 - [ ] هيكل صفحة `index.html` الأساسية والتصميم المتجاوب (موبايل أولاً)
