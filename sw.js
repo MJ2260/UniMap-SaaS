@@ -3,13 +3,15 @@
  *
  * الاستراتيجيات:
  *  - ملفات الواجهة (نفس النطاق: html/css/js/أيقونات/manifest): Stale-While-Revalidate
+ *  - التنقّل (navigate): الصفحة الرئيسية فقط (/ و/index.html) تُخدم كـ app shell من الكاش.
+ *    أي صفحة تنقّل أخرى (admin.html وغيرها) لا يعترضها الـ SW إطلاقاً فتذهب للشبكة كما هي.
  *  - بيانات الجامعات data/tenants/*.json: Network-first مع مهلة 3 ثوانٍ ثم الكاش (بيانات أحدث إن أمكن)
  *  - بلاط الخريطة (OSM/Carto): Cache-first مع حد أقصى لعدد البلاطات (يُحذف الأقدم)
  *  - موارد خارجية أخرى (Leaflet، الخطوط): Stale-While-Revalidate
  *
  * عند تعديل أي ملف واجهة بشكل يكسر التوافق مع النسخة القديمة: ارفع رقم VERSION.
  */
-const VERSION = 'v1';
+const VERSION = 'v2'; // v2: إصلاح استبدال admin.html بـ index.html (يحذف كاشات v1 الملوّثة عند التفعيل)
 const SHELL = `unimap-shell-${VERSION}`;
 const DATA = `unimap-data-${VERSION}`;
 const TILES = `unimap-tiles-${VERSION}`;
@@ -48,6 +50,12 @@ self.addEventListener('activate', (event) => {
   })());
 });
 
+/** هل هذا طلب تنقّل إلى الصفحة الرئيسية للتطبيق (جذر النطاق/المسار أو index.html)؟ */
+function isAppPage(url) {
+  const base = new URL(self.registration.scope).pathname;
+  return url.pathname === base || url.pathname === base + 'index.html';
+}
+
 const isTile = (u) => /(^|\.)tile\.openstreetmap\.org$|basemaps\.cartocdn\.com$/.test(u.hostname);
 
 self.addEventListener('fetch', (event) => {
@@ -58,7 +66,12 @@ self.addEventListener('fetch', (event) => {
   if (isTile(url)) return event.respondWith(tileStrategy(req));
   if (url.origin === location.origin) {
     if (url.pathname.includes('/data/tenants/')) return event.respondWith(dataStrategy(req));
-    return event.respondWith(swr(req, SHELL, req.mode === 'navigate'));
+    if (req.mode === 'navigate') {
+      // لا نعترض إلا صفحة التطبيق الرئيسية؛ غير ذلك (admin.html …) يُترك للشبكة
+      if (!isAppPage(url)) return;
+      return event.respondWith(swr(req, SHELL, true));
+    }
+    return event.respondWith(swr(req, SHELL, false));
   }
   if (url.hostname === 'unpkg.com' || url.hostname === 'cdn.jsdelivr.net' || url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
     return event.respondWith(swr(req, EXTERNAL, false));
