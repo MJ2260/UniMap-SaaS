@@ -28,7 +28,7 @@
   const DARK_PAINT = { 'raster-brightness-min': 0.8, 'raster-brightness-max': 0.12, 'raster-hue-rotate': 195, 'raster-saturation': -0.45, 'raster-contrast': -0.05 };
 
   /* الطبقات الأساسية التي يبدّل بينها الطالب: dark وsatellite (Esri World Imagery). الإسناد إلزامي حسب شروط Esri.
-   * أبعد تقريب أصلي للبلاط 19؛ فوقه يُكبَّر. */
+   * أبعد تقريب أصلي للبلاط 18 افتراضياً (في حرم كربلاء المستوى 19 غير متوفر: Esri يعيد بلاطة «Map data not yet available»)؛ فوقه يُكبَّر. يُضبط لكل جامعة بـ info.satellite_max_zoom. */
   const BASES = ['dark', 'satellite'];
   const SATELLITE = {
     tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
@@ -202,7 +202,7 @@
         version: 8,
         sources: {
           dark: { type: 'raster', tiles: this.prov.tiles, tileSize: 256, maxzoom: 19, attribution: this.prov.attribution },
-          satellite: { type: 'raster', tiles: SATELLITE.tiles, tileSize: 256, maxzoom: 19, attribution: SATELLITE.attribution },
+          satellite: { type: 'raster', tiles: SATELLITE.tiles, tileSize: 256, maxzoom: (this.tenant.info && this.tenant.info.satellite_max_zoom) || 18, attribution: SATELLITE.attribution },
           mask: { type: 'geojson', data: mask }, outline: { type: 'geojson', data: outline }, walk: { type: 'geojson', data: walk },
           acc: { type: 'geojson', data: emptyFC() }, route: { type: 'geojson', data: emptyFC() }
         },
@@ -366,21 +366,24 @@
      * @param {number[]} latlng موقع المستخدم  @param {number|null} bearing اتجاه الحركة بالدرجات (null = أبقِ الحالي)
      * @param {number} bottomPad ارتفاع البطاقة السفلية المحجوب
      */
-    followUser(latlng, bearing, bottomPad) {
+    followUser(latlng, bearing, bottomPad, instant) {
       if (!this.navMode || Date.now() < this._pauseUntil) return;
       const h = this.map.getContainer().clientHeight, pad = bottomPad || 0;
       // موضع المستخدم على الشاشة: نسبة من الارتفاع المرئي (فوق البطاقة السفلية) — أسفل المنتصف عند الميل ليظهر الطريق أمامه
-      const o = { center: lngLat(latlng), duration: 800, easing: (t) => t, essential: true,
+      const o = { center: lngLat(latlng), duration: instant ? 0 : 800, easing: (t) => t, essential: true,
         offset: [0, (this.tilt ? NAV.userAt : 0.5) * (h - pad) - h / 2] };
-      if (this._navFresh) { o.zoom = toMl(NAV.zoom); o.pitch = this.tilt ? NAV.pitch : 0; o.duration = 1000; this._navFresh = false; }
+      if (this._navFresh) { o.zoom = toMl(NAV.zoom); o.pitch = this.tilt ? NAV.pitch : 0; o.duration = instant ? 0 : 1000; this._navFresh = false; }
       if (this.headingUp) {
         if (bearing != null && !isNaN(bearing)) {
           const cur = this.map.getBearing(), diff = ((bearing - cur + 540) % 360) - 180; // أقصر دوران
-          if (Math.abs(diff) >= 2) o.bearing = cur + diff * 0.4; // تنعيم
+          if (Math.abs(diff) >= 2) o.bearing = cur + diff * (instant ? 0.12 : 0.4); // تنعيم
         }
       } else o.bearing = 0;
       this.map.easeTo(o);
     }
+
+    /** يلغي إيقاف التتبع المؤقت (بعد flyTo أو سحب يدوي) كي تتبع الكاميرا من جديد فوراً */
+    resumeFollow() { this._pauseUntil = 0; }
 
     /** يحرّك الخريطة نحو المستخدم إن خرج عن الإطار الظاهر (دون تغيير التقريب) — خارج وضع الملاحة فقط */
     keepInView(latlng) {
@@ -434,7 +437,8 @@
     setUserLocation(latlng, accuracy) {
       if (!this.userMarker) { this.userMarker = new maplibregl.Marker({ element: this._pin('pin--user'), anchor: 'center' }).setLngLat(lngLat(latlng)).addTo(this.map); this.userMarker.getElement().style.zIndex = 6; }
       else this.userMarker.setLngLat(lngLat(latlng));
-      this._setData('acc', { type: 'FeatureCollection', features: [circlePolygon(latlng[0], latlng[1], Math.min(accuracy || 10, 200))] });
+      // accuracy = 0 (معاينة يدوية بلا GPS): بلا دائرة دقة
+      this._setData('acc', accuracy === 0 ? emptyFC() : { type: 'FeatureCollection', features: [circlePolygon(latlng[0], latlng[1], Math.min(accuracy || 10, 200))] });
     }
 
     clearUserLocation() {

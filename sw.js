@@ -11,20 +11,20 @@
  *
  * عند تعديل أي ملف واجهة بشكل يكسر التوافق مع النسخة القديمة: ارفع رقم VERSION.
  */
-const VERSION = 'v11'; // v11: MapLibre GL JS (ملفات جديدة في كاش CDN)؛ v10: شبكة ممرات OSM الحقيقية لـ uok-demo؛ v9: ملاحة GPS حية + إخفاء نصوص الاشتراك عن الطلاب؛ v8: بيانات uok-demo الحقيقية (24 موقعاً) — الكاش القديم يحمل الجامعة التجريبية السابقة؛ v7: زر الطبقات مدمج (أيقونة)؛ v6: طبقة القمر الصناعي (Esri) وزر الطبقات؛ v5: دعم AR/EN (ملف js/i18n.js جديد وتغيّر app/index/style)؛ v4: تنسيق جديد لـ admin.css (كاش SWR كان سيعرض القديم مرة)؛ v3: manifest ثابت بدل Blob؛ v2: إصلاح استبدال admin.html بـ index.html
+const VERSION = 'v12'; // v12: كاش أكبر للبلاط (عرض منظوري يحمّل بلاطاً أكثر) + كل ملفات الجامعات في الـ shell للعمل دون إنترنت؛ v11: MapLibre GL JS (ملفات جديدة في كاش CDN)؛ v10: شبكة ممرات OSM الحقيقية لـ uok-demo؛ v9: ملاحة GPS حية + إخفاء نصوص الاشتراك عن الطلاب؛ v8: بيانات uok-demo الحقيقية (24 موقعاً) — الكاش القديم يحمل الجامعة التجريبية السابقة؛ v7: زر الطبقات مدمج (أيقونة)؛ v6: طبقة القمر الصناعي (Esri) وزر الطبقات؛ v5: دعم AR/EN (ملف js/i18n.js جديد وتغيّر app/index/style)؛ v4: تنسيق جديد لـ admin.css (كاش SWR كان سيعرض القديم مرة)؛ v3: manifest ثابت بدل Blob؛ v2: إصلاح استبدال admin.html بـ index.html
 const SHELL = `unimap-shell-${VERSION}`;
 const DATA = `unimap-data-${VERSION}`;
 const TILES = `unimap-tiles-${VERSION}`;
 const EXTERNAL = `unimap-ext-${VERSION}`;
 const KEEP = [SHELL, DATA, TILES, EXTERNAL];
-const MAX_TILES = 400;
+const MAX_TILES = 1500; // العرض المنظوري (pitch) يحمّل بلاطاً أكثر بكثير من المسطّح
 const DATA_TIMEOUT_MS = 3000;
 
 const SHELL_FILES = [
   './', 'index.html', 'manifest.json', 'css/style.css',
   'js/features.js', 'js/router.js', 'js/i18n.js', 'js/map.js', 'js/app.js', 'js/pwa.js',
   'assets/icons/icon-192.png', 'assets/icons/icon-512.png',
-  'data/tenants/uok-demo.json'
+  'data/tenants/uok-demo.json', 'data/tenants/demo-private.json', 'data/tenants/index.json'
 ];
 const CDN_FILES = [
   'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css',

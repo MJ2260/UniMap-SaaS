@@ -13,6 +13,7 @@
     start: null,          // {nodeId, latlng, label, source: 'default'|'url'|'building'|'gps'}
     selectedId: null, roomId: null, routeOn: false,
     gpsId: null, gpsWarned: false,
+    preview: null,        // معاينة المسار بدون GPS: {dest, pts, cum, total, wps, pos, target, playing, raf, last, drawAt, statAt}
     live: null,           // {dest, pts:[[lat,lng]...], off, lastReroute, arrived} — المسار المتبقي أثناء التتبع الحي
     results: [], active: -1
   };
@@ -20,6 +21,7 @@
   const REROUTE_M = 28;        // الانحراف عن المسار (م) الذي يستدعي إعادة التوجيه
   const REROUTE_GAP_MS = 4000; // أقل فاصل بين إعادتَي توجيه
   const ARRIVE_M = 12;         // المسافة المتبقية التي تُعدّ وصولاً
+  const PV_SPEED = 16;         // سرعة المعاينة اليدوية (م/ث) — أسرع من المشي ليُرى المسار كاملاً بسرعة
   const MAX_ACC_M = 60;        // قراءات GPS أقل دقة من هذا لا تُحتسب انحرافاً
 
   const T = (o) => I18n.pick(o);          // اسم ثنائي اللغة: الإنجليزي إن وُجد وإلا العربي
@@ -213,6 +215,10 @@
   /* ---------- حساب المسار ---------- */
   function computeRoute(bld) {
     const s = state.start;
+    if (state.preview && state.preview.dest === bld.id) {
+      const rem = previewRemaining(), d = Math.max(0, state.preview.total - state.preview.pos);
+      return { latlngs: rem, distance: d, seconds: Router.walkingSeconds(d) };
+    }
     if (s.source === 'gps') {
       // أثناء التتبع الحي: المسار المتبقي المقصوص إن وُجد، وإلا أقصر مسار من الموقع الحي
       let pts;
@@ -236,7 +242,8 @@
     state.routeOn = true;
     state.live = state.start.source === 'gps' ? { dest: bld.id, pts: r.latlngs, off: 0, lastReroute: 0, arrived: false } : null;
     if (r.latlngs.length < 2 || r.distance < 1) { state.view.clearRoute(); toast(tr('already_here')); }
-    else state.view.drawRoute(r.latlngs, sheetH());
+    else if (state.start.source === 'gps') state.view.drawRoute(r.latlngs, sheetH());
+    else startPreview(bld, r.latlngs);
     renderSheet();
   }
 
@@ -244,7 +251,7 @@
   /** الارتفاع المحجوب أسفل الخريطة: البطاقة إن كانت مفتوحة، وإلا الشريط المصغّر */
   const sheetH = () => (sheetOpen() ? $('sheet').offsetHeight : $('miniBar').classList.contains('is-open') ? $('miniBar').offsetHeight + 12 : 0);
 
-  function hideRoute() { state.routeOn = false; state.live = null; state.view.clearRoute(); renderSheet(); }
+  function hideRoute() { state.routeOn = false; state.live = null; exitPreview(true); state.view.clearRoute(); renderSheet(); }
 
   function refreshRouteIfOn() {
     if (!state.routeOn) return;
@@ -252,8 +259,9 @@
     const r = bld && resolve(bld).features.routing ? computeRoute(bld) : null;
     if (r && r.latlngs.length > 1 && r.distance >= 1) {
       state.live = null;
-      state.view.drawRoute(r.latlngs, sheetH());
-    } else { state.routeOn = false; state.live = null; state.view.clearRoute(); }
+      if (state.start.source === 'gps') state.view.drawRoute(r.latlngs, sheetH());
+      else startPreview(bld, r.latlngs);
+    } else { state.routeOn = false; state.live = null; exitPreview(true); state.view.clearRoute(); }
   }
 
   /* ---------- البطاقة السفلية ---------- */
@@ -261,7 +269,7 @@
     const bld = bldById(id);
     if (!bld) return;
     const same = state.selectedId === id;
-    if (!same) { state.routeOn = false; state.live = null; state.view.clearRoute(); }
+    if (!same) { state.routeOn = false; state.live = null; exitPreview(true); state.view.clearRoute(); }
     state.selectedId = id;
     state.roomId = roomId || null;
     state.view.setSelected(id);
@@ -293,7 +301,7 @@
 
   /** إلغاء كامل: يمسح الاختيار والمسار ويخفي البطاقة والشريط */
   function deselect() {
-    state.selectedId = null; state.roomId = null; state.routeOn = false; state.live = null;
+    state.selectedId = null; state.roomId = null; state.routeOn = false; state.live = null; exitPreview(true);
     state.view.clearRoute(); state.view.setSelected(null);
     $('sheet').classList.remove('is-open');
     $('sheet').setAttribute('aria-hidden', 'true');
@@ -312,6 +320,7 @@
     const info = !r ? tr('mini_no_path') : r.distance < 1 ? tr('arrived')
       : I18n.distance(r.distance) + ' · ' + I18n.duration(r.seconds);
     bar.innerHTML = `<div class="mini__info"><b>${esc(T(bld.name))}</b><span>${esc(info)}</span></div>
+      ${state.preview ? `<button class="mini__btn mini__btn--play" data-act="pv-play" type="button" aria-label="${esc(tr(state.preview.playing ? 'pv_pause' : 'pv_play'))}">${state.preview.playing ? '⏸' : '▶'}</button>` : ''}
       <button class="mini__btn" data-act="details" type="button">${esc(tr('details'))}</button>
       <button class="mini__btn mini__btn--danger" data-act="cancel" type="button">${esc(tr('cancel_route'))}</button>`;
   }
@@ -344,7 +353,7 @@
       }).join('') + '</div>';
     }
 
-    const canRoute = f.routing && route && route.distance >= 1;
+    const canRoute = f.routing && route && (route.distance >= 1 || state.routeOn);
     const isStartHere = state.start.nodeId === bld.entrance_node && state.start.source !== 'gps';
     $('sheetBody').innerHTML = `
       <div class="s-head">
@@ -357,6 +366,7 @@
         <button class="btn btn--primary" data-act="${state.routeOn ? 'hide' : 'route'}" ${canRoute ? '' : 'disabled'}>${esc(state.routeOn ? tr('hide_route') : tr('show_route'))}</button>
         <button class="btn${gpsOn() ? ' is-on' : ''}" data-act="gps" ${f.routing ? '' : 'disabled'}>${esc(gpsOn() ? tr('gps_on') : tr('gps_off'))}</button>
       </div>
+      ${previewHtml()}
       ${f.routing && !isStartHere ? `<button class="link-btn" data-act="setstart">${esc(tr('set_start'))}</button>` : ''}
       ${floors}`;
     renderMini();
@@ -412,6 +422,133 @@
     selectBuilding(it.bid, it.rid);
   }
 
+  /* ---------- معاينة المسار بدون GPS: نقطة زرقاء + كاميرا منظورية تتحرك على المسار ---------- */
+  /** نقاط التوقف: البداية + المنعطفات (تغيّر اتجاه ≥ 28° وبفاصل ≥ 15م) + النهاية، كمسافات (م) من بداية المسار */
+  function previewWaypoints(pts, cum, total) {
+    const out = [0];
+    let last = 0;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const A = { lat: pts[i - 1][0], lng: pts[i - 1][1] }, B = { lat: pts[i][0], lng: pts[i][1] }, C = { lat: pts[i + 1][0], lng: pts[i + 1][1] };
+      const turn = Math.abs(((Router.bearing(B, C) - Router.bearing(A, B) + 540) % 360) - 180);
+      if (turn >= 28 && cum[i] - last >= 15) { out.push(cum[i]); last = cum[i]; }
+    }
+    if (total - last > 1) out.push(total);
+    return out;
+  }
+
+  function previewRemaining() {
+    const pv = state.preview;
+    let idx = 0;
+    while (idx + 1 < pv.cum.length && pv.cum[idx + 1] <= pv.pos) idx++;
+    const p = Router.pointAlong(pv.pts, pv.pos);
+    return [[p.lat, p.lng]].concat(pv.pts.slice(idx + 1));
+  }
+
+  function startPreview(bld, pts) {
+    exitPreview(false);
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Router.haversine({ lat: pts[i - 1][0], lng: pts[i - 1][1] }, { lat: pts[i][0], lng: pts[i][1] }));
+    const total = cum[cum.length - 1];
+    state.preview = { dest: bld.id, pts, cum, total, wps: previewWaypoints(pts, cum, total), pos: 0, target: null, playing: false, raf: 0, last: 0, drawAt: 0, statAt: 0 };
+    state.view.drawRoute(pts, sheetH(), true);
+    state.view.setNavMode(true);
+    state.view.resumeFollow();
+    pvRender(false);
+  }
+
+  /** يضع النقطة الزرقاء والكاميرا عند المسافة الحالية على المسار؛ instant=true أثناء الحركة (كل إطار) */
+  function pvRender(instant) {
+    const pv = state.preview;
+    if (!pv) return;
+    const p = Router.pointAlong(pv.pts, pv.pos);
+    const ahead = Router.pointAlong(pv.pts, Math.min(pv.total, pv.pos + 14));
+    const back = Router.pointAlong(pv.pts, Math.max(0, pv.pos - 1));
+    const b = Router.haversine(p, ahead) > 1.5 ? Router.bearing(p, ahead) : (Router.haversine(back, p) > 0.2 ? Router.bearing(back, p) : null);
+    state.view.setUserLocation([p.lat, p.lng], 0);
+    state.view.followUser([p.lat, p.lng], b, sheetH(), instant);
+  }
+
+  function pvFrame(t) {
+    const pv = state.preview;
+    if (!pv) return;
+    pv.raf = 0;
+    const dt = Math.min(0.1, Math.max(0, (t - (pv.last || t)) / 1000));
+    pv.last = t;
+    const goal = pv.playing ? pv.total : pv.target;
+    if (goal != null) {
+      const step = PV_SPEED * dt, gap = goal - pv.pos;
+      pv.pos = Math.abs(gap) <= step ? goal : pv.pos + Math.sign(gap) * step;
+      if (pv.pos === goal) {
+        pv.target = null;
+        if (pv.playing) { pv.playing = false; if (goal >= pv.total) toast(tr('live_arrived')); }
+        pvSync(true);
+      }
+    }
+    pvRender(true);
+    if (t - pv.drawAt > 110) { pv.drawAt = t; state.view.drawRoute(previewRemaining(), sheetH(), true); }
+    if (t - pv.statAt > 250) { pv.statAt = t; updateLiveStats(); updatePreviewInfo(); }
+    if (pv.playing || pv.target != null) pv.raf = requestAnimationFrame(pvFrame);
+  }
+
+  function pvKick() { const pv = state.preview; if (pv && !pv.raf) { pv.last = 0; state.view.resumeFollow(); pv.raf = requestAnimationFrame(pvFrame); } }
+
+  function pvIndex() { const pv = state.preview; let i = 0; pv.wps.forEach((d, k) => { if (d <= pv.pos + 0.5) i = k; }); return i; }
+
+  /** السابق/التالي: انتقال سلس إلى نقطة التوقف السابقة/التالية؛ التشغيل: حتى الوصول */
+  function pvAct(act) {
+    const pv = state.preview;
+    if (!pv) return;
+    if (act === 'pv-play') {
+      if (pv.playing) pv.playing = false;
+      else { if (pv.pos >= pv.total - 0.5) { pv.pos = 0; } pv.playing = true; pv.target = null; }
+    } else {
+      const next = act === 'pv-next';
+      const tgt = next ? pv.wps.find((d) => d > pv.pos + 1) : [...pv.wps].reverse().find((d) => d < pv.pos - 1);
+      pv.playing = false;
+      pv.target = tgt == null ? (next ? pv.total : 0) : tgt;
+    }
+    pvKick();
+    pvSync(false);
+  }
+
+  /** يحدّث شكل أزرار المعاينة (تشغيل/إيقاف) دون إعادة رسم البطاقة كلها */
+  function pvSync(rerender) {
+    const pv = state.preview;
+    if (!pv) return;
+    document.querySelectorAll('[data-act="pv-play"]').forEach((b) => {
+      const label = tr(pv.playing ? 'pv_pause' : 'pv_play');
+      b.setAttribute('aria-label', label); b.classList.toggle('is-on', pv.playing);
+      if (b.classList.contains('mini__btn')) b.textContent = pv.playing ? '⏸' : '▶'; else b.textContent = (pv.playing ? '⏸ ' : '▶ ') + label;
+    });
+    updatePreviewInfo();
+    if (rerender) updateLiveStats();
+  }
+
+  function updatePreviewInfo() {
+    const pv = state.preview, el = document.getElementById('pvInfo');
+    if (pv && el) el.textContent = tr('pv_step', { i: pvIndex() + 1, n: pv.wps.length });
+  }
+
+  function exitPreview(resetCamera) {
+    const pv = state.preview;
+    if (!pv) return;
+    if (pv.raf) cancelAnimationFrame(pv.raf);
+    state.preview = null;
+    state.view.clearUserLocation();
+    if (resetCamera && !gpsOn()) state.view.setNavMode(false);
+  }
+
+  function previewHtml() {
+    const pv = state.preview;
+    if (!pv || pv.dest !== state.selectedId) return '';
+    const play = tr(pv.playing ? 'pv_pause' : 'pv_play');
+    return `<div class="preview" role="group" aria-label="${esc(tr('pv_group'))}">
+      <button class="pv-btn" data-act="pv-prev" type="button">⏮ ${esc(tr('pv_prev'))}</button>
+      <button class="pv-btn pv-btn--play${pv.playing ? ' is-on' : ''}" data-act="pv-play" type="button" aria-label="${esc(play)}">${pv.playing ? '⏸ ' : '▶ '}${esc(play)}</button>
+      <button class="pv-btn" data-act="pv-next" type="button">${esc(tr('pv_next'))} ⏭</button>
+    </div><div class="preview__info" id="pvInfo">${esc(tr('pv_step', { i: pvIndex() + 1, n: pv.wps.length }))}</div>`;
+  }
+
   /* ---------- GPS الحي (ملاحة أثناء المشي) ---------- */
   const gpsOn = () => state.gpsId !== null;
 
@@ -422,6 +559,7 @@
     if (gpsOn()) return stopGps(true);
     if (!navigator.geolocation) return toast(tr('gps_unsupported'), true);
     state.gpsWarned = false;
+    exitPreview(false);
     state.view.setNavMode(true); // ميل المنظور + تتبع الكاميرا + اتجاه الحركة للأمام
     state.gpsId = navigator.geolocation.watchPosition(onPosition, onGpsError, { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
     toast(tr('gps_locating'));
@@ -623,6 +761,7 @@
       if (!btn) return;
       if (btn.dataset.act === 'details') openSheet();
       else if (btn.dataset.act === 'cancel') { deselect(); toast(tr('route_cancelled')); }
+      else if (btn.dataset.act.startsWith('pv-')) pvAct(btn.dataset.act);
     });
     bindDrag();
 
@@ -633,6 +772,7 @@
       if (act === 'route') showRoute();
       else if (act === 'hide') hideRoute();
       else if (act === 'gps') toggleGps();
+      else if (act.startsWith('pv-')) pvAct(act);
       else if (act === 'setstart') {
         const bld = bldById(state.selectedId);
         if (state.gpsId !== null) stopGps(false);
