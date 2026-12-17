@@ -103,23 +103,7 @@
       img.src = info.logo;
     }
     if (!brand.firstChild) brand.textContent = [...name][0] || '🎓';
-
-    // manifest خاص بكل جامعة: عند التثبيت يفتح التطبيق على جامعتها
-    try {
-      const abs = (p) => new URL(p, location.href).href;
-      const manifest = {
-        name: `${name} — UniMap`, short_name: name.length > 14 ? name.slice(0, 13) + '…' : name,
-        id: abs(`./?tenant=${tenantId}`), start_url: abs(`./?tenant=${tenantId}`), scope: abs('./'),
-        display: 'standalone', orientation: 'portrait', dir: 'rtl', lang: 'ar',
-        background_color: '#0b1020', theme_color: '#0b1020',
-        icons: [192, 512].flatMap((s) => [
-          { src: abs(`assets/icons/icon-${s}.png`), sizes: `${s}x${s}`, type: 'image/png', purpose: 'any' },
-          { src: abs(`assets/icons/icon-${s}.png`), sizes: `${s}x${s}`, type: 'image/png', purpose: 'maskable' }
-        ])
-      };
-      const url = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' }));
-      document.querySelector('link[rel=manifest]').setAttribute('href', url);
-    } catch (e) { /* يبقى manifest.json الثابت */ }
+    // ملاحظة: manifest ثابت (manifest.json) عمداً؛ manifest الـ Blob كان يمنع تثبيت PWA على Chrome (انظر DECISIONS_LOG الخطوة 10)
   }
 
   /** شاشة خطأ كاملة مع رابط للجامعة الافتراضية */

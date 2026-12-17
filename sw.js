@@ -11,7 +11,7 @@
  *
  * عند تعديل أي ملف واجهة بشكل يكسر التوافق مع النسخة القديمة: ارفع رقم VERSION.
  */
-const VERSION = 'v2'; // v2: إصلاح استبدال admin.html بـ index.html (يحذف كاشات v1 الملوّثة عند التفعيل)
+const VERSION = 'v3'; // v3: manifest ثابت بدل Blob (يحدّث كاش الواجهة)؛ v2: إصلاح استبدال admin.html بـ index.html
 const SHELL = `unimap-shell-${VERSION}`;
 const DATA = `unimap-data-${VERSION}`;
 const TILES = `unimap-tiles-${VERSION}`;
