@@ -97,6 +97,59 @@
     return best ? { node: best, distance: bd } : null;
   }
 
+  /** إسقاط نقطة p على القطعة a→b (إحداثيات {lat,lng}) بتقريب مستوٍ محلي. يعيد {point, dist(م), t∈[0,1]} */
+  function projectOnSegment(p, a, b) {
+    const mLat = 111320, mLng = 111320 * Math.cos(p.lat * Math.PI / 180);
+    const ax = (a.lng - p.lng) * mLng, ay = (a.lat - p.lat) * mLat;
+    const bx = (b.lng - p.lng) * mLng, by = (b.lat - p.lat) * mLat;
+    const dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
+    const t = len2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len2)) : 0;
+    const qx = ax + t * dx, qy = ay + t * dy;
+    return { point: { lat: a.lat + (b.lat - a.lat) * t, lng: a.lng + (b.lng - a.lng) * t }, dist: Math.hypot(qx, qy), t };
+  }
+
+  /** طول مسار [[lat,lng],...] بالأمتار */
+  function pathLength(pts) {
+    let d = 0;
+    for (let i = 1; i < pts.length; i++) d += haversine({ lat: pts[i - 1][0], lng: pts[i - 1][1] }, { lat: pts[i][0], lng: pts[i][1] });
+    return d;
+  }
+
+  /** أقرب نقطة على مسار [[lat,lng],...] لنقطة المستخدم: {index: رقم القطعة، point, dist} */
+  function snapToPath(pts, ll) {
+    let best = null;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const s = projectOnSegment(ll, { lat: pts[i][0], lng: pts[i][1] }, { lat: pts[i + 1][0], lng: pts[i + 1][1] });
+      if (!best || s.dist < best.dist) best = { index: i, point: s.point, dist: s.dist };
+    }
+    return best;
+  }
+
+  /**
+   * أقصر مسار من نقطة حرة (موقع المستخدم) إلى عقدة وجهة: نُسقط الموقع على أقرب حافة في الرسم
+   * ونجرّب طرفيها، فلا يرجع المسار إلى عقدة "خلف" المستخدم دون داعٍ.
+   * @returns {{pts:number[][], distance:number}|null}
+   */
+  function routeFromPoint(graph, ll, destNode) {
+    let edge = null;
+    graph.adj.forEach((list, from) => list.forEach(({ to }) => {
+      const s = projectOnSegment(ll, graph.nodes.get(from), graph.nodes.get(to));
+      if (!edge || s.dist < edge.dist) edge = { from, to, dist: s.dist };
+    }));
+    if (!edge) return null;
+    let best = null;
+    [edge.from, edge.to].forEach((id) => {
+      const sp = shortestPath(graph, id, destNode);
+      if (!sp) return;
+      const n = graph.nodes.get(id);
+      const total = haversine(ll, n) + sp.distance;
+      if (!best || total < best.total) best = { total, id, sp };
+    });
+    if (!best) return null;
+    const pts = [[ll.lat, ll.lng]].concat(best.sp.path.map((id) => { const n = graph.nodes.get(id); return [n.lat, n.lng]; }));
+    return { pts, distance: pathLength(pts) };
+  }
+
   const walkingSeconds = (m) => m / WALK_SPEED;
 
   function formatDistance(m) {
@@ -112,5 +165,5 @@
     return Math.floor(min / 60) + ' س ' + (min % 60) + ' د';
   }
 
-  global.Router = { WALK_SPEED, haversine, buildGraph, shortestPath, nearestNode, walkingSeconds, formatDistance, formatDuration };
+  global.Router = { WALK_SPEED, haversine, buildGraph, shortestPath, nearestNode, projectOnSegment, pathLength, snapToPath, routeFromPoint, walkingSeconds, formatDistance, formatDuration };
 })(window);

@@ -28,6 +28,7 @@
   };
   /* أيقونات الزر (تمثّل الطبقة التي سيُنتقل إليها): كرة أرضية للقمر الصناعي، وهلال للداكن */
   const SVG_OPEN = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+  const LOCATE_ICON = SVG_OPEN + '<circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>';
   const BASE_ICON = {
     satellite: SVG_OPEN + '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg>',
     dark: SVG_OPEN + '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>'
@@ -123,6 +124,37 @@
       this._syncLayerControl();
     }
 
+    /**
+     * زر التتبع الحي (تحت زر الطبقة): يشغّل/يوقف GPS. الحالة والنص يُحدَّثان بـ setLocateState.
+     * @param {()=>void} onClick
+     */
+    addLocateControl(onClick) {
+      const self = this;
+      const Ctl = L.Control.extend({
+        options: { position: 'topleft' },
+        onAdd() {
+          const box = L.DomUtil.create('div', 'layer-sw locate-sw glass');
+          const btn = L.DomUtil.create('button', 'layer-sw__btn', box);
+          btn.type = 'button';
+          btn.innerHTML = LOCATE_ICON;
+          L.DomEvent.disableClickPropagation(box);
+          L.DomEvent.on(btn, 'click', () => onClick());
+          self._locateBox = box; self._locateBtn = btn;
+          return box;
+        }
+      });
+      new Ctl().addTo(this.map);
+    }
+
+    /** يضبط حالة زر التتبع الحي (فعّال؟) ونصه المترجم */
+    setLocateState(on, text) {
+      if (!this._locateBtn) return;
+      this._locateBox.classList.toggle('is-live', !!on);
+      this._locateBtn.setAttribute('aria-pressed', String(!!on));
+      this._locateBtn.setAttribute('aria-label', text);
+      this._locateBtn.title = text;
+    }
+
     /** يحدّث النص المترجم (عند تبديل اللغة) */
     refreshLayerLabels() { this._syncLayerControl(); }
 
@@ -198,9 +230,8 @@
       this.markers.forEach((m) => m.remove());
       this.markers.clear();
       buildings.forEach((bld) => {
-        const st = resolveFn(bld);
         const html =
-          `<div class="mk mk--${st.status}${bld.id === this.selectedId ? ' is-selected' : ''}">` +
+          `<div class="mk${bld.id === this.selectedId ? ' is-selected' : ''}">` +
           `<div class="mk__dot">${CATEGORY_ICON[bld.category] || '📍'}</div>` +
           `<div class="mk__label">${esc(bld.name[lang] || bld.name.ar)}</div></div>`;
         const icon = L.divIcon({ className: '', html, iconSize: [0, 0] });
@@ -241,15 +272,21 @@
       }
     }
 
+    /** يحرّك الخريطة نحو المستخدم إن خرج عن الإطار الظاهر (دون تغيير التقريب) */
+    keepInView(latlng) {
+      if (!this.map.getBounds().pad(-0.18).contains(latlng)) this.map.panTo(latlng, { animate: true, duration: 0.5 });
+    }
+
     clearUserLocation() {
       if (this.userMarker) { this.userMarker.remove(); this.userAcc.remove(); this.userMarker = this.userAcc = null; }
     }
 
     /** يرسم المسار: خط متقطع متحرك فوق توهّج عريض */
-    drawRoute(latlngs, bottomPad) {
+    drawRoute(latlngs, bottomPad, noFit) {
       this.clearRoute();
       L.polyline(latlngs, { className: 'route-glow', weight: 12, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(this.routeLayer);
       L.polyline(latlngs, { className: 'route-line', weight: 5, dashArray: '10 12', lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(this.routeLayer);
+      if (noFit) return;
       this.map.fitBounds(L.latLngBounds(latlngs), { paddingTopLeft: [40, 150], paddingBottomRight: [40, (bottomPad || 330) + 50], maxZoom: 19, animate: true });
     }
 

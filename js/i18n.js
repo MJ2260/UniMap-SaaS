@@ -31,16 +31,13 @@
       mini_no_path: 'لا يوجد مسار متاح', arrived: 'وصلت إلى الوجهة 👋', details: 'التفاصيل', cancel_route: 'إلغاء المسار', route_cancelled: 'تم إلغاء المسار',
       note_nopath: 'لا يوجد مسار مشي متاح إلى هذه الوجهة.', note_here: 'أنت عند هذه البناية الآن 👋',
       dist_from: 'المسافة من: {place}', walking: 'مشياً ({speed} م/ث)',
-      locked_note: '🔒 الميزات الإضافية لهذه البناية غير مفعّلة حالياً. التوجيه إليها متاح دائماً.',
-      expired_note: '⏳ انتهى اشتراك هذه البناية بتاريخ {date}، لذلك تعمل حالياً بالميزات الأساسية (التوجيه فقط).',
-      floors_info: 'ℹ️ تفاصيل الطوابق والقاعات وإرشادات الوصول متاحة للبنايات المشتركة.',
       floors_h: 'الطوابق والقاعات', show_route: 'عرض المسار', hide_route: 'إخفاء المسار',
       gps_on: '● إيقاف التتبع الحي', gps_off: 'تتبع موقعي الحي (GPS)', set_start: '📍 اجعل هذه البناية نقطة البداية',
       type_building: 'بناية', room_sub: '{floor} · {building} · رقم {n}', no_results: 'لا توجد نتائج مطابقة',
       gps_unsupported: 'المتصفح لا يدعم تحديد الموقع', gps_locating: 'جارٍ تحديد موقعك…', gps_stopped: 'تم إيقاف التتبع الحي',
       gps_outside: 'أنت خارج حدود الحرم الجامعي حالياً، سيبقى التوجيه من نقطة البداية الحالية',
       live_near: 'موقعك الحي (قرب {place})', gps_denied: 'تم رفض إذن الموقع. فعّله من إعدادات المتصفح.', gps_fail: 'تعذّر تحديد موقعك حالياً.',
-      plan_campus_toast: 'خطة الحرم الكامل: كل الميزات مفعّلة للجميع ✨', plan_college_toast: 'خطة حسب الكلية: الميزات حسب اشتراك كل بناية',
+      live_start: 'تشغيل التتبع الحي', live_stop: 'إيقاف التتبع الحي', rerouted: 'تم تحديث المسار', live_arrived: 'وصلت إلى وجهتك 👋', live_on_toast: 'التتبع الحي يعمل — اختر وجهة لبدء التوجيه',
       start_set: 'تم تحديد نقطة البداية: {name}', offline: 'أنت غير متصل — تعمل الخريطة من الذاكرة المحفوظة', online: 'عاد الاتصال بالإنترنت'
     },
     en: {
@@ -61,25 +58,17 @@
       mini_no_path: 'No route available', arrived: 'You have arrived 👋', details: 'Details', cancel_route: 'Cancel route', route_cancelled: 'Route cancelled',
       note_nopath: 'No walking route is available to this destination.', note_here: 'You are at this building now 👋',
       dist_from: 'Distance from: {place}', walking: 'walking ({speed} m/s)',
-      locked_note: '🔒 Extra features for this building are currently off. Routing to it is always available.',
-      expired_note: "⏳ This building's subscription expired on {date}, so it currently has basic features only (routing).",
-      floors_info: 'ℹ️ Floor, room and access details are available for subscribed buildings.',
       floors_h: 'Floors & rooms', show_route: 'Show route', hide_route: 'Hide route',
       gps_on: '● Stop live tracking', gps_off: 'Track my live location (GPS)', set_start: '📍 Make this building the starting point',
       type_building: 'Building', room_sub: '{floor} · {building} · Room {n}', no_results: 'No matching results',
       gps_unsupported: 'Your browser does not support location', gps_locating: 'Locating you…', gps_stopped: 'Live tracking stopped',
       gps_outside: 'You are currently outside the campus; routing will stay from the current starting point',
       live_near: 'Your live location (near {place})', gps_denied: 'Location permission was denied. Enable it in your browser settings.', gps_fail: 'Could not determine your location right now.',
-      plan_campus_toast: 'Whole-campus plan: all features are on for everyone ✨', plan_college_toast: "Per-college plan: features follow each building's subscription",
+      live_start: 'Start live tracking', live_stop: 'Stop live tracking', rerouted: 'Route updated', live_arrived: 'You have arrived 👋', live_on_toast: 'Live tracking is on — pick a destination to start guidance',
       start_set: 'Starting point set: {name}', offline: 'You are offline — the map is running from saved data', online: 'Back online'
     }
   };
 
-  /** نصوص حالة الاشتراك (تُستعمل مع Features.resolve ← status) */
-  const STATUS = {
-    ar: { campus: 'مفعّلة (خطة الحرم الكامل)', locked: 'الميزات الإضافية غير مفعّلة', expired: 'اشتراك منتهٍ (مجاني)', active: 'مشتركة', free: 'مجانية' },
-    en: { campus: 'Active (whole-campus plan)', locked: 'Extra features off', expired: 'Subscription expired (free)', active: 'Subscribed', free: 'Free' }
-  };
 
   let lang = 'ar';
 
@@ -146,7 +135,6 @@
 
   global.I18n = {
     LANGS, detect, set, t, apply, pick, other, distance, duration, rooms,
-    status: (s) => (STATUS[lang] && STATUS[lang][s]) || STATUS.ar[s] || s,
     get lang() { return lang; },
     get dir() { return lang === 'ar' ? 'rtl' : 'ltr'; }
   };

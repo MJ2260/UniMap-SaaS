@@ -12,9 +12,15 @@
     tenant: null, plan: 'per_college', graph: null, view: null,
     start: null,          // {nodeId, latlng, label, source: 'default'|'url'|'building'|'gps'}
     selectedId: null, roomId: null, routeOn: false,
-    gpsId: null, gpsWarned: false,
+    gpsId: null, gpsWarned: false, gpsFirst: false,
+    live: null,           // {dest, pts:[[lat,lng]...], off, lastReroute, arrived} — المسار المتبقي أثناء التتبع الحي
     results: [], active: -1
   };
+
+  const REROUTE_M = 28;        // الانحراف عن المسار (م) الذي يستدعي إعادة التوجيه
+  const REROUTE_GAP_MS = 4000; // أقل فاصل بين إعادتَي توجيه
+  const ARRIVE_M = 12;         // المسافة المتبقية التي تُعدّ وصولاً
+  const MAX_ACC_M = 60;        // قراءات GPS أقل دقة من هذا لا تُحتسب انحرافاً
 
   const T = (o) => I18n.pick(o);          // اسم ثنائي اللغة: الإنجليزي إن وُجد وإلا العربي
   const tr = (k, p) => I18n.t(k, p);      // نص واجهة مترجم
@@ -91,6 +97,10 @@
       initialBase: initialBase(params.get('base'))
     });
     state.view.addLayerSwitcher((k) => tr(k), saveBase);
+    state.view.addLocateControl(toggleGps);
+    syncGpsUI();
+    // مفتاح التبديل التجريبي للخطة (يكشف نوع الاشتراك): مخفي عن الطلاب، يظهر للاختبار فقط بـ ?demo=1
+    if (params.get('demo') !== '1') { const d = document.querySelector('.demo'); if (d) d.remove(); }
     state.view.renderBuildings(t.buildings, resolve, I18n.lang);
 
     bindUI();
@@ -196,16 +206,19 @@
   /* ---------- حساب المسار ---------- */
   function computeRoute(bld) {
     const s = state.start;
+    if (s.source === 'gps') {
+      // أثناء التتبع الحي: المسار المتبقي المقصوص إن وُجد، وإلا أقصر مسار من الموقع الحي
+      let pts;
+      if (state.live && state.live.dest === bld.id) pts = state.live.pts;
+      else { const g = Router.routeFromPoint(state.graph, s.latlng, bld.entrance_node); pts = g && g.pts; }
+      if (!pts) return null;
+      const d = Router.pathLength(pts);
+      return { latlngs: pts, distance: d, seconds: Router.walkingSeconds(d) };
+    }
     const r = Router.shortestPath(state.graph, s.nodeId, bld.entrance_node);
     if (!r) return null;
     const pts = r.path.map((id) => { const n = state.graph.nodes.get(id); return [n.lat, n.lng]; });
-    let distance = r.distance;
-    if (s.source === 'gps') {
-      const n0 = state.graph.nodes.get(s.nodeId);
-      distance += Router.haversine(s.latlng, n0);
-      pts.unshift([s.latlng.lat, s.latlng.lng]);
-    }
-    return { latlngs: pts, distance, seconds: Router.walkingSeconds(distance) };
+    return { latlngs: pts, distance: r.distance, seconds: Router.walkingSeconds(r.distance) };
   }
 
   function showRoute() {
@@ -214,6 +227,7 @@
     const r = computeRoute(bld);
     if (!r) return toast(tr('no_path_toast'), true);
     state.routeOn = true;
+    state.live = state.start.source === 'gps' ? { dest: bld.id, pts: r.latlngs, off: 0, lastReroute: 0, arrived: false } : null;
     if (r.latlngs.length < 2 || r.distance < 1) { state.view.clearRoute(); toast(tr('already_here')); }
     else state.view.drawRoute(r.latlngs, sheetH());
     renderSheet();
@@ -223,23 +237,16 @@
   /** الارتفاع المحجوب أسفل الخريطة: البطاقة إن كانت مفتوحة، وإلا الشريط المصغّر */
   const sheetH = () => (sheetOpen() ? $('sheet').offsetHeight : $('miniBar').classList.contains('is-open') ? $('miniBar').offsetHeight + 12 : 0);
 
-  function hideRoute() { state.routeOn = false; state.view.clearRoute(); renderSheet(); }
+  function hideRoute() { state.routeOn = false; state.live = null; state.view.clearRoute(); renderSheet(); }
 
   function refreshRouteIfOn() {
     if (!state.routeOn) return;
     const bld = bldById(state.selectedId);
     const r = bld && resolve(bld).features.routing ? computeRoute(bld) : null;
     if (r && r.latlngs.length > 1 && r.distance >= 1) {
-      // أثناء التتبع الحي لا نعيد ضبط تقريب الخريطة
-      if (state.start.source === 'gps') state.view.routeLayer.clearLayers(), drawLive(r.latlngs);
-      else state.view.drawRoute(r.latlngs, sheetH());
-    } else { state.routeOn = false; state.view.clearRoute(); }
-  }
-
-  function drawLive(latlngs) {
-    const z = state.view.map.getZoom(), c = state.view.map.getCenter();
-    state.view.drawRoute(latlngs, sheetH());
-    state.view.map.setView(c, z, { animate: false });
+      state.live = null;
+      state.view.drawRoute(r.latlngs, sheetH());
+    } else { state.routeOn = false; state.live = null; state.view.clearRoute(); }
   }
 
   /* ---------- البطاقة السفلية ---------- */
@@ -247,7 +254,7 @@
     const bld = bldById(id);
     if (!bld) return;
     const same = state.selectedId === id;
-    if (!same) { state.routeOn = false; state.view.clearRoute(); }
+    if (!same) { state.routeOn = false; state.live = null; state.view.clearRoute(); }
     state.selectedId = id;
     state.roomId = roomId || null;
     state.view.setSelected(id);
@@ -279,7 +286,7 @@
 
   /** إلغاء كامل: يمسح الاختيار والمسار ويخفي البطاقة والشريط */
   function deselect() {
-    state.selectedId = null; state.roomId = null; state.routeOn = false;
+    state.selectedId = null; state.roomId = null; state.routeOn = false; state.live = null;
     state.view.clearRoute(); state.view.setSelected(null);
     $('sheet').classList.remove('is-open');
     $('sheet').setAttribute('aria-hidden', 'true');
@@ -305,10 +312,8 @@
   function renderSheet() {
     const bld = bldById(state.selectedId);
     if (!bld) return;
-    const fx = resolve(bld);
-    const f = fx.features;
+    const f = resolve(bld).features;
     const route = f.routing ? computeRoute(bld) : null;
-    const gpsOn = state.gpsId !== null;
 
     let stats = '';
     if (f.routing) {
@@ -317,15 +322,6 @@
       else stats = `<div class="stats">
         <div class="stat"><b>${esc(I18n.distance(route.distance))}</b><span>${esc(tr('dist_from', { place: startLabel() }))}</span></div>
         <div class="stat"><b>${esc(I18n.duration(route.seconds))}</b><span>${esc(tr('walking', { speed: Router.WALK_SPEED }))}</span></div></div>`;
-    }
-
-    let notes = '';
-    if (fx.locked) {
-      notes += `<div class="note note--locked">${esc(tr('locked_note'))}</div>`;
-    } else if (fx.expired) {
-      notes += `<div class="note note--warn">${esc(tr('expired_note', { date: bld.expires_at }))}</div>`;
-    } else if (!f.indoor_floors && bld.floors.length) {
-      notes += `<div class="note note--info">${esc(tr('floors_info'))}</div>`;
     }
 
     let floors = '';
@@ -347,16 +343,15 @@
       <div class="s-head">
         <div class="s-ico">${ICON[bld.category] || '📍'}</div>
         <div><h2 class="s-title">${esc(T(bld.name))}</h2>
-          <div class="s-en" dir="${I18n.other() === 'ar' ? 'rtl' : 'ltr'}">${esc(bld.name[I18n.other()] || '')}</div>
-          <span class="badge badge--${fx.tone}">${esc(I18n.status(fx.status))}</span></div>
+          <div class="s-en" dir="${I18n.other() === 'ar' ? 'rtl' : 'ltr'}">${esc(bld.name[I18n.other()] || '')}</div></div>
       </div>
       ${stats}
       <div class="actions">
         <button class="btn btn--primary" data-act="${state.routeOn ? 'hide' : 'route'}" ${canRoute ? '' : 'disabled'}>${esc(state.routeOn ? tr('hide_route') : tr('show_route'))}</button>
-        <button class="btn${gpsOn ? ' is-on' : ''}" data-act="gps" ${f.routing ? '' : 'disabled'}>${esc(gpsOn ? tr('gps_on') : tr('gps_off'))}</button>
+        <button class="btn${gpsOn() ? ' is-on' : ''}" data-act="gps" ${f.routing ? '' : 'disabled'}>${esc(gpsOn() ? tr('gps_on') : tr('gps_off'))}</button>
       </div>
       ${f.routing && !isStartHere ? `<button class="link-btn" data-act="setstart">${esc(tr('set_start'))}</button>` : ''}
-      ${notes}${floors}`;
+      ${floors}`;
     renderMini();
   }
 
@@ -410,20 +405,27 @@
     selectBuilding(it.bid, it.rid);
   }
 
-  /* ---------- GPS الحي ---------- */
+  /* ---------- GPS الحي (ملاحة أثناء المشي) ---------- */
+  const gpsOn = () => state.gpsId !== null;
+
+  /** يزامن زر التتبع الحي على الخريطة (حالته ونصه المترجم) */
+  function syncGpsUI() { state.view.setLocateState(gpsOn(), tr(gpsOn() ? 'live_stop' : 'live_start')); }
+
   function toggleGps() {
-    if (state.gpsId !== null) return stopGps(true);
+    if (gpsOn()) return stopGps(true);
     if (!navigator.geolocation) return toast(tr('gps_unsupported'), true);
-    state.gpsWarned = false;
-    state.gpsId = navigator.geolocation.watchPosition(onPosition, onGpsError, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
+    state.gpsWarned = false; state.gpsFirst = true;
+    state.gpsId = navigator.geolocation.watchPosition(onPosition, onGpsError, { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
     toast(tr('gps_locating'));
-    renderSheet();
+    syncGpsUI();
+    if (state.selectedId) renderSheet(); else renderMini();
   }
 
   function stopGps(announce) {
-    if (state.gpsId !== null) navigator.geolocation.clearWatch(state.gpsId);
-    state.gpsId = null;
+    if (gpsOn()) navigator.geolocation.clearWatch(state.gpsId);
+    state.gpsId = null; state.live = null; state.gpsFirst = false;
     state.view.clearUserLocation();
+    syncGpsUI();
     if (announce) toast(tr('gps_stopped'));
     if (state.selectedId) renderSheet();
   }
@@ -437,7 +439,67 @@
     state.gpsWarned = false;
     state.view.setUserLocation([ll.lat, ll.lng], pos.coords.accuracy);
     const near = Router.nearestNode(state.graph, ll);
-    if (near) setStart({ nodeId: near.node.id, latlng: ll, source: 'gps' });
+    if (!near) return;
+    state.start = { nodeId: near.node.id, latlng: ll, source: 'gps' };
+    state.view.setStartMarker([near.node.lat, near.node.lng]);
+    renderStartChip();
+    if (state.gpsFirst && !state.routeOn) { state.view.flyTo([ll.lat, ll.lng], 18, sheetH()); }
+    state.gpsFirst = false;
+    liveStep(ll, pos.coords.accuracy);
+  }
+
+  /**
+   * خطوة ملاحة لكل قراءة GPS: قصّ المسار المتبقي (الجزء الذي مشاه المستخدم يختفي) وتحديث المسافة والوقت،
+   * وإن ابتعد أكثر من REROUTE_M عن المسار (قراءتان متتاليتان) يُعاد حساب المسار من موقعه الحالي.
+   */
+  function liveStep(ll, acc) {
+    const bld = bldById(state.selectedId);
+    if (!bld || !resolve(bld).features.routing) { state.live = null; return; }
+    if (state.routeOn) {
+      let live = state.live && state.live.dest === bld.id ? state.live : null;
+      let rerouted = false;
+      if (live) {
+        const sn = Router.snapToPath(live.pts, ll);
+        if (!sn || sn.dist <= REROUTE_M) {
+          live.off = 0;
+          if (sn) live.pts = [[sn.point.lat, sn.point.lng]].concat(live.pts.slice(sn.index + 1));
+        } else if (!(acc > MAX_ACC_M)) {
+          live.off++;
+          if (live.off >= 2 && Date.now() - live.lastReroute > REROUTE_GAP_MS) rerouted = true;
+        }
+      }
+      if (!live || rerouted) {
+        const g = Router.routeFromPoint(state.graph, ll, bld.entrance_node);
+        if (g) {
+          state.live = live = { dest: bld.id, pts: g.pts, off: 0, lastReroute: rerouted ? Date.now() : 0, arrived: false };
+          if (rerouted) toast(tr('rerouted'), false, 2200);
+        }
+      }
+      if (live) {
+        const d = Router.pathLength(live.pts);
+        if (d >= 1 && live.pts.length > 1) state.view.drawRoute(live.pts, sheetH(), true); else state.view.clearRoute();
+        if (d < ARRIVE_M && !live.arrived) { live.arrived = true; toast(tr('live_arrived')); }
+        else if (d >= ARRIVE_M * 2) live.arrived = false;
+      }
+      state.view.keepInView([ll.lat, ll.lng]);
+    }
+    updateLiveStats();
+  }
+
+  /** يحدّث أرقام المسافة والوقت في البطاقة/الشريط دون إعادة رسم البطاقة (كي لا تنطوي الطوابق المفتوحة) */
+  function updateLiveStats() {
+    const bld = bldById(state.selectedId);
+    if (!bld) return;
+    if (sheetOpen()) {
+      const r = resolve(bld).features.routing ? computeRoute(bld) : null;
+      const bs = $('sheetBody').querySelectorAll('.stat b');
+      if (r && r.distance >= 1 && bs.length === 2) {
+        bs[0].textContent = I18n.distance(r.distance);
+        bs[1].textContent = I18n.duration(r.seconds);
+        $('sheetBody').querySelector('.stat span').textContent = tr('dist_from', { place: startLabel() });
+      } else renderSheet();
+    }
+    renderMini();
   }
 
   function onGpsError(err) {
@@ -463,7 +525,6 @@
       renderSheet();
     }
     if (!$('searchResults').hidden) runSearch();
-    toast(plan === 'campus_wide' ? tr('plan_campus_toast') : tr('plan_college_toast'));
   }
 
   /** تبديل اللغة AR ⇄ EN: يحفظ الاختيار ويعيد رسم كل ما يعتمد على اللغة دون إعادة تحميل */
@@ -475,6 +536,7 @@
     applyIdentity(state.tenant, state.tenantId);
     renderStartChip();
     state.view.refreshLayerLabels();
+    syncGpsUI();
     state.view.renderBuildings(state.tenant.buildings, resolve, I18n.lang);
     state.view.setSelected(state.selectedId);
     if (state.selectedId) renderSheet();
