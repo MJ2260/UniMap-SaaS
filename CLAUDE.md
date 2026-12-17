@@ -26,20 +26,22 @@
 | `assets/images/` | صور واجهات البنايات والقاعات (مجلد فرعي لكل جامعة: `<tenant-id>/`) |
 | `assets/icons/` | الأيقونات والشعارات (مجلد فرعي لكل جامعة) |
 | `css/` | ملفات التصميم |
-| `js/` | منطق الخريطة، البحث، حساب الميزات، وخوارزمية أقصر مسار |
+| `js/` | `features.js` (الميزات)، `router.js` (Dijkstra)، `map.js` (Leaflet)، `app.js` (الواجهة) — بدون أدوات بناء |
 | `data/tenants/` | ملف JSON لكل جامعة؛ `uok-demo.json` بيانات وهمية للتجربة |
+| `index.html`, `serve.js` | صفحة التطبيق وخادم التطوير المحلي (`node serve.js`) |
 | `PROGRESS.md` | خطة المشروع كقائمة مهام وحالة التقدم |
 | `DECISIONS_LOG.md` | سجل القرارات والخطوات (ماذا/كيف/لماذا/صيانة) |
 | `README.md` | شرح الهيكل ومخطط البيانات وإضافة جامعة جديدة |
 
 > ملفات `.gitkeep` في المجلدات الفارغة تُحذف تلقائياً عند وضع ملفات حقيقية فيها (اختياري).
 
-## ملخص مخطط البيانات (الإصدار 2)
+## ملخص مخطط البيانات (الإصدار 3)
 
 تفاصيله الكاملة في `README.md`. أقسام الملف: `info`, `bounds`, `buildings`, `graph_nodes`, `graph_edges`.
 
 - `info.university_plan`: `campus_wide` | `per_college`.
 - لكل بناية: `subscription_status` (`active`/`free`/`locked`)، `expires_at`، `features` (routing, indoor_floors, announcements, links, staff_directory, events)، `floors[].rooms[]`، `entrance_node`.
+- `buildings[].slug`: اسم قصير لروابط QR (`?start=main_gate`).
 - أوزان `graph_edges` بالأمتار (Haversine).
 - قاعدة الميزات الفعلية: `campus_wide` ← الكل مفعّل؛ `active` سارٍ ← `features`؛ `active` منتهٍ ← يُعامل كـ `free`؛ `free` ← `routing` فقط؛ `locked` ← لا ميزات.
 

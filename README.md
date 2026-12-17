@@ -2,7 +2,7 @@
 
 منصة خرائط وتوجيه ذكية للجامعات، تعمل عبر الويب وQR Codes. مصمّمة لدعم عدة جامعات (Multi-Tenant) بحيث تملك كل جامعة ملف بيانات مستقلاً، مع نظام اشتراكات مرن (Freemium / Feature Flags) وتوجيه هجين للطوابق الداخلية.
 
-> الحالة: المرحلة 1 (التأسيس) مكتملة، ومخطط البيانات في الإصدار 2. راجع [PROGRESS.md](PROGRESS.md) لخطة العمل.
+> الحالة: المرحلة 1 (التأسيس) مكتملة، والمرحلة 2 (MVP) منفّذة جزئياً: خريطة تفاعلية، توجيه Dijkstra، وبطاقة بقواعد الميزات. مخطط البيانات في الإصدار 3. راجع [PROGRESS.md](PROGRESS.md) لخطة العمل.
 
 ## هيكل المشروع
 
@@ -19,7 +19,7 @@ UniMap-SaaS/
 └── README.md
 ```
 
-## هيكل ملف بيانات الجامعة (الإصدار 2)
+## هيكل ملف بيانات الجامعة (الإصدار 3)
 
 كل جامعة = ملف واحد في `data/tenants/<tenant-id>.json`:
 
@@ -43,7 +43,8 @@ UniMap-SaaS/
   "primary_color": "#1a73e8",
   "default_language": "ar",
   "university_plan": "per_college",       // "campus_wide" | "per_college"
-  "version": 2,
+  "version": 3,
+  "tile_provider": "osm_dark",           // اختياري: osm_dark (الافتراضي) | carto
   "mock_data": true                       // احذفه/اجعله false للبيانات الحقيقية
 }
 ```
@@ -100,7 +101,7 @@ UniMap-SaaS/
 
 ```jsonc
 // buildings[] (الحقول الأساسية)
-{ "id": "b-cs", "name": {...}, "category": "college", "image": null,
+{ "id": "b-cs", "slug": "cs", "name": {...}, "category": "college", "image": null,
   "location": { "lat": 0, "lng": 0 }, "entrance_node": "n-cs", "tags": [] }
 
 // graph_nodes[]  —  type: "junction" | "entrance" | "poi"
@@ -110,7 +111,40 @@ UniMap-SaaS/
 { "id": "e-03", "from": "n-j2", "to": "n-cs", "weight": 74.9, "bidirectional": true, "accessible": true }
 ```
 
-كل بناية ترتبط بالرسم عبر `entrance_node`.
+كل بناية ترتبط بالرسم عبر `entrance_node`. الحقل `slug` اسم قصير ثابت يُستخدم في روابط QR (مثل `?start=main_gate`).
+
+## تشغيل المشروع محلياً
+
+الصفحة تقرأ ملف JSON عبر `fetch` فلا تعمل بفتح `index.html` مباشرة؛ شغّل خادماً محلياً:
+
+```powershell
+cd C:\UniMap-SaaS
+node serve.js          # ثم افتح http://localhost:8080/
+```
+
+(بديل: `python -m http.server 8080`). يحتاج الاتصال بالإنترنت لتحميل Leaflet والخط وبلاط الخريطة.
+
+### معاملات الرابط (URL params)
+
+| المعامل | المثال | الوظيفة |
+|---|---|---|
+| `start` | `?start=main_gate` | نقطة البداية (QR). تقبل: `slug` أو `id` للبناية أو معرّف عقدة |
+| `plan` | `?plan=campus_wide` | يفرض خطة الجامعة عند الفتح |
+| `tenant` | `?tenant=uok-demo` | الجامعة (الافتراضي `uok-demo`) |
+| `tiles` | `?tiles=carto` | مزوّد البلاط: `osm_dark` أو `carto` |
+
+> ملاحظة البلاط: بلاط CartoDB Dark Matter يعرض حالياً علامة "API KEY REQUIRED" بدون مفتاح، لذلك الافتراضي بلاط OpenStreetMap بفلتر داكن (للتجربة فقط، وللإنتاج يلزم مزوّد مرخّص).
+
+## ملفات الواجهة
+
+| الملف | الدور |
+|---|---|
+| `index.html` / `css/style.css` | الصفحة والتصميم |
+| `js/features.js` | حساب الميزات الفعلية للبناية |
+| `js/router.js` | الرسم البياني، Dijkstra، المسافة والوقت |
+| `js/map.js` | Leaflet: الخريطة، العلامات، المسار، الموقع الحي |
+| `js/app.js` | البحث، البطاقة السفلية، GPS، التبديل التجريبي |
+| `serve.js` | خادم محلي بلا اعتماديات |
 
 ## إضافة جامعة جديدة
 
