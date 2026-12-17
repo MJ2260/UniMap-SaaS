@@ -43,7 +43,7 @@
 - لكل بناية: `subscription_status` (`active`/`free`/`locked`)، `expires_at`، `features` (routing, indoor_floors, announcements, links, staff_directory, events)، `floors[].rooms[]`، `entrance_node`.
 - `buildings[].slug`: اسم قصير لروابط QR (`?start=main_gate`).
 - أوزان `graph_edges` بالأمتار (Haversine).
-- قاعدة الميزات الفعلية: `campus_wide` ← الكل مفعّل؛ `active` سارٍ ← `features`؛ `active` منتهٍ ← يُعامل كـ `free`؛ `free` ← `routing` فقط؛ `locked` ← لا ميزات.
+- قاعدة الميزات الفعلية: `campus_wide` ← الكل مفعّل؛ `active` سارٍ ← `features`؛ `active` منتهٍ ← يُعامل كـ `free`؛ `free` ← `routing` فقط؛ `locked` ← الميزات المتقدمة مقفلة. **`routing` (التوجيه الخارجي) مجاني ومتاح دائماً في كل الحالات**، والاشتراك للميزات المتقدمة فقط.
 
 ## اصطلاحات
 

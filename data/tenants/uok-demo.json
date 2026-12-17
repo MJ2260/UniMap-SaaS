@@ -385,10 +385,10 @@
         "lng": 44.0464
       },
       "entrance_node": "n-caf",
-      "subscription_status": "locked",
+      "subscription_status": "free",
       "expires_at": null,
       "features": {
-        "routing": false,
+        "routing": true,
         "indoor_floors": false,
         "announcements": false,
         "links": false,

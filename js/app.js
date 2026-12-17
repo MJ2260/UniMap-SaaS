@@ -240,7 +240,7 @@
 
     let notes = '';
     if (fx.locked) {
-      notes += '<div class="note note--locked">🔒 هذه البناية غير مفعّلة بالكامل حالياً. يمكنك رؤية موقعها على الخريطة، وسيتم تفعيل التوجيه والتفاصيل بعد تفعيل الاشتراك.</div>';
+      notes += '<div class="note note--locked">🔒 الميزات الإضافية لهذه البناية غير مفعّلة حالياً. التوجيه إليها متاح دائماً.</div>';
     } else if (fx.expired) {
       notes += `<div class="note note--warn">⏳ انتهى اشتراك هذه البناية بتاريخ ${esc(bld.expires_at)}، لذلك تعمل حالياً بالميزات الأساسية (التوجيه فقط).</div>`;
     } else if (!f.indoor_floors && bld.floors.length) {
@@ -284,7 +284,7 @@
     const items = [];
     state.tenant.buildings.forEach((b) => {
       const fx = resolve(b);
-      items.push({ type: 'b', bid: b.id, icon: ICON[b.category] || '📍', title: T(b.name), sub: fx.locked ? 'غير مفعّلة' : 'بناية',
+      items.push({ type: 'b', bid: b.id, icon: ICON[b.category] || '📍', title: T(b.name), sub: 'بناية',
         hay: norm([b.name.ar, b.name.en, (b.tags || []).join(' '), 'بناية'].join(' ')) });
       if (fx.features.indoor_floors) {
         b.floors.forEach((fl) => fl.rooms.forEach((r) => items.push({
