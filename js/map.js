@@ -18,6 +18,16 @@
     }
   };
 
+  /* الطبقات الأساسية التي يبدّل بينها الطالب: dark (البلاط الداكن أعلاه) وsatellite (Esri World Imagery).
+   * satellite: crossOrigin كي يُخزَّن البلاط في كاش الـ SW كاستجابة عادية لا "opaque" (الخادم يرسل CORS).
+   * الإسناد (attribution) إلزامي حسب شروط Esri. أبعد تقريب أصلي 19؛ فوقه يُكبَّر البلاط. */
+  const BASES = ['dark', 'satellite'];
+  const SATELLITE = {
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    options: { maxNativeZoom: 19, maxZoom: 22, crossOrigin: true, attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community' }
+  };
+  const BASE_ICON = { dark: '🌙', satellite: '🛰️' };
+
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   class MapView {
@@ -53,7 +63,11 @@
       // مزوّد البلاط: ?tiles=carto|osm_dark ← info.tile_provider ← osm_dark (الافتراضي)
       const pick = new URLSearchParams(location.search).get('tiles') || (tenant.info && tenant.info.tile_provider) || 'osm_dark';
       const prov = TILE_PROVIDERS[pick] || TILE_PROVIDERS.osm_dark;
-      L.tileLayer(prov.url, prov.options).addTo(this.map);
+      this.baseLayers = {
+        dark: L.tileLayer(prov.url, prov.options),
+        satellite: L.tileLayer(SATELLITE.url, SATELLITE.options)
+      };
+      this.setBase(BASES.includes(handlers.initialBase) ? handlers.initialBase : 'dark');
 
       this.map.on('click', () => this.handlers.onMapClick && this.handlers.onMapClick());
 
@@ -61,6 +75,64 @@
       this._watchBoundary();
       this._drawWalkways();
       this.routeLayer = L.layerGroup().addTo(this.map);
+    }
+
+    /** يبدّل الطبقة الأساسية (dark | satellite) ويضع class على الخريطة كي يضبط CSS وضوح المسار والعلامات */
+    setBase(name) {
+      if (!BASES.includes(name)) return;
+      BASES.forEach((k) => { if (k !== name && this.map.hasLayer(this.baseLayers[k])) this.map.removeLayer(this.baseLayers[k]); });
+      if (!this.map.hasLayer(this.baseLayers[name])) this.baseLayers[name].addTo(this.map).bringToBack();
+      this.base = name;
+      const el = this.map.getContainer();
+      BASES.forEach((k) => el.classList.toggle('base-' + k, k === name));
+      this._syncLayerControl();
+    }
+
+    /**
+     * زر تبديل الطبقات (Leaflet control تحت أزرار التكبير): خياران بنص مترجم.
+     * @param {(key:string)=>string} label  يعيد اسم الطبقة بلغة الواجهة (من i18n)
+     * @param {(name:string)=>void} onChange يُستدعى عند اختيار المستخدم (للحفظ)
+     */
+    addLayerSwitcher(label, onChange) {
+      const self = this;
+      this._layerLabel = label;
+      const Ctl = L.Control.extend({
+        options: { position: 'topleft' },
+        onAdd() {
+          const box = L.DomUtil.create('div', 'layer-sw glass');
+          box.setAttribute('role', 'group');
+          BASES.forEach((k) => {
+            const b = L.DomUtil.create('button', 'layer-sw__opt', box);
+            b.type = 'button'; b.dataset.base = k;
+            L.DomEvent.disableClickPropagation(b);
+            L.DomEvent.on(b, 'click', () => { self.setBase(k); if (onChange) onChange(k); });
+          });
+          self._layerBox = box;
+          return box;
+        }
+      });
+      this._layerCtl = new Ctl().addTo(this.map);
+      this.refreshLayerLabels();
+    }
+
+    /** يحدّث نصوص زر الطبقات (عند تبديل اللغة) */
+    refreshLayerLabels() {
+      if (!this._layerBox) return;
+      this._layerBox.querySelectorAll('.layer-sw__opt').forEach((b) => {
+        const k = b.dataset.base;
+        b.innerHTML = `<span aria-hidden="true">${BASE_ICON[k]}</span><span>${esc(this._layerLabel('layer_' + k))}</span>`;
+      });
+      this._layerBox.setAttribute('aria-label', this._layerLabel('layer_group'));
+      this._syncLayerControl();
+    }
+
+    _syncLayerControl() {
+      if (!this._layerBox) return;
+      this._layerBox.querySelectorAll('.layer-sw__opt').forEach((b) => {
+        const on = b.dataset.base === this.base;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
     }
 
     /** minZoom تلقائي: حدود الجامعة كاملة داخل الشاشة، دون تصغير أكثر من اللازم */

@@ -50,6 +50,16 @@
     toast(tr('boundary'), false, 2200);
   }
 
+  /* ---------- الطبقة الأساسية (داكن / قمر صناعي) ---------- */
+  const BASE_KEY = 'unimap-base';
+  /** ?base=satellite|dark ← المحفوظة في المتصفح ← dark */
+  function initialBase(param) {
+    if (param === 'dark' || param === 'satellite') return param;
+    try { const v = localStorage.getItem(BASE_KEY); if (v === 'dark' || v === 'satellite') return v; } catch (e) { /* تخزين محظور */ }
+    return 'dark';
+  }
+  function saveBase(name) { try { localStorage.setItem(BASE_KEY, name); } catch (e) { /* وضع خاص */ } }
+
   /* ---------- التحميل ---------- */
   async function init() {
     const params = new URLSearchParams(location.search);
@@ -77,8 +87,10 @@
     state.view = new MapView('map', t, {
       onBuildingClick: (id) => selectBuilding(id),
       onMapClick: () => { hideResults(); dismissSheet(); },
-      onBoundary: boundaryToast
+      onBoundary: boundaryToast,
+      initialBase: initialBase(params.get('base'))
     });
+    state.view.addLayerSwitcher((k) => tr(k), saveBase);
     state.view.renderBuildings(t.buildings, resolve, I18n.lang);
 
     bindUI();
@@ -462,6 +474,7 @@
     if (u.searchParams.has('lang')) { u.searchParams.set('lang', I18n.lang); history.replaceState(null, '', u); }
     applyIdentity(state.tenant, state.tenantId);
     renderStartChip();
+    state.view.refreshLayerLabels();
     state.view.renderBuildings(state.tenant.buildings, resolve, I18n.lang);
     state.view.setSelected(state.selectedId);
     if (state.selectedId) renderSheet();
