@@ -7,11 +7,11 @@
  *    أي صفحة تنقّل أخرى (admin.html وغيرها) لا يعترضها الـ SW إطلاقاً فتذهب للشبكة كما هي.
  *  - بيانات الجامعات data/tenants/*.json: Network-first مع مهلة 3 ثوانٍ ثم الكاش (بيانات أحدث إن أمكن)
  *  - بلاط الخريطة (OSM/Carto): Cache-first مع حد أقصى لعدد البلاطات (يُحذف الأقدم)
- *  - موارد خارجية أخرى (Leaflet، الخطوط): Stale-While-Revalidate
+ *  - موارد خارجية أخرى (MapLibre، الخطوط): Stale-While-Revalidate
  *
  * عند تعديل أي ملف واجهة بشكل يكسر التوافق مع النسخة القديمة: ارفع رقم VERSION.
  */
-const VERSION = 'v10'; // v10: شبكة ممرات OSM الحقيقية لـ uok-demo؛ v9: ملاحة GPS حية + إخفاء نصوص الاشتراك عن الطلاب؛ v8: بيانات uok-demo الحقيقية (24 موقعاً) — الكاش القديم يحمل الجامعة التجريبية السابقة؛ v7: زر الطبقات مدمج (أيقونة)؛ v6: طبقة القمر الصناعي (Esri) وزر الطبقات؛ v5: دعم AR/EN (ملف js/i18n.js جديد وتغيّر app/index/style)؛ v4: تنسيق جديد لـ admin.css (كاش SWR كان سيعرض القديم مرة)؛ v3: manifest ثابت بدل Blob؛ v2: إصلاح استبدال admin.html بـ index.html
+const VERSION = 'v11'; // v11: MapLibre GL JS (ملفات جديدة في كاش CDN)؛ v10: شبكة ممرات OSM الحقيقية لـ uok-demo؛ v9: ملاحة GPS حية + إخفاء نصوص الاشتراك عن الطلاب؛ v8: بيانات uok-demo الحقيقية (24 موقعاً) — الكاش القديم يحمل الجامعة التجريبية السابقة؛ v7: زر الطبقات مدمج (أيقونة)؛ v6: طبقة القمر الصناعي (Esri) وزر الطبقات؛ v5: دعم AR/EN (ملف js/i18n.js جديد وتغيّر app/index/style)؛ v4: تنسيق جديد لـ admin.css (كاش SWR كان سيعرض القديم مرة)؛ v3: manifest ثابت بدل Blob؛ v2: إصلاح استبدال admin.html بـ index.html
 const SHELL = `unimap-shell-${VERSION}`;
 const DATA = `unimap-data-${VERSION}`;
 const TILES = `unimap-tiles-${VERSION}`;
@@ -27,8 +27,8 @@ const SHELL_FILES = [
   'data/tenants/uok-demo.json'
 ];
 const CDN_FILES = [
-  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
-  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
+  'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css',
+  'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js'
 ];
 
 self.addEventListener('install', (event) => {

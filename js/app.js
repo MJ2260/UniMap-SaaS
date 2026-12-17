@@ -12,7 +12,7 @@
     tenant: null, plan: 'per_college', graph: null, view: null,
     start: null,          // {nodeId, latlng, label, source: 'default'|'url'|'building'|'gps'}
     selectedId: null, roomId: null, routeOn: false,
-    gpsId: null, gpsWarned: false, gpsFirst: false,
+    gpsId: null, gpsWarned: false,
     live: null,           // {dest, pts:[[lat,lng]...], off, lastReroute, arrived} — المسار المتبقي أثناء التتبع الحي
     results: [], active: -1
   };
@@ -90,14 +90,17 @@
     applyIdentity(t, tenantId);
 
     state.graph = Router.buildGraph(t.graph_nodes, t.graph_edges);
+    try {
     state.view = new MapView('map', t, {
       onBuildingClick: (id) => selectBuilding(id),
       onMapClick: () => { hideResults(); dismissSheet(); },
       onBoundary: boundaryToast,
       initialBase: initialBase(params.get('base'))
     });
+    } catch (err) { console.error(err); return showFatal(tr('fatal_webgl')); }
     state.view.addLayerSwitcher((k) => tr(k), saveBase);
     state.view.addLocateControl(toggleGps);
+    state.view.addNavControls((k) => tr(k));
     syncGpsUI();
     // مفتاح التبديل التجريبي للخطة (يكشف نوع الاشتراك): مخفي عن الطلاب، يظهر للاختبار فقط بـ ?demo=1
     if (params.get('demo') !== '1') { const d = document.querySelector('.demo'); if (d) d.remove(); }
@@ -161,7 +164,11 @@
     const b = state.tenant.buildings.find((x) => x.entrance_node === nodeId);
     if (b) return T(b.name);
     const n = state.graph.nodes.get(nodeId);
-    return (n && n.label) || nodeId;
+    if (n && n.label) return n.label;
+    // عقدة تقاطع بلا اسم: أقرب بناية إليها
+    let best = null, bd = Infinity;
+    state.tenant.buildings.forEach((x) => { const d = Router.haversine(n || x.location, x.location); if (d < bd) { bd = d; best = x; } });
+    return best ? T(best.name) : nodeId;
   }
 
   /** يطابق قيمة ?start= مع slug/معرّف بناية أو معرّف عقدة */
@@ -414,7 +421,8 @@
   function toggleGps() {
     if (gpsOn()) return stopGps(true);
     if (!navigator.geolocation) return toast(tr('gps_unsupported'), true);
-    state.gpsWarned = false; state.gpsFirst = true;
+    state.gpsWarned = false;
+    state.view.setNavMode(true); // ميل المنظور + تتبع الكاميرا + اتجاه الحركة للأمام
     state.gpsId = navigator.geolocation.watchPosition(onPosition, onGpsError, { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
     toast(tr('gps_locating'));
     syncGpsUI();
@@ -423,7 +431,8 @@
 
   function stopGps(announce) {
     if (gpsOn()) navigator.geolocation.clearWatch(state.gpsId);
-    state.gpsId = null; state.live = null; state.gpsFirst = false;
+    state.gpsId = null; state.live = null;
+    state.view.setNavMode(false);
     state.view.clearUserLocation();
     syncGpsUI();
     if (announce) toast(tr('gps_stopped'));
@@ -443,9 +452,19 @@
     state.start = { nodeId: near.node.id, latlng: ll, source: 'gps' };
     state.view.setStartMarker([near.node.lat, near.node.lng]);
     renderStartChip();
-    if (state.gpsFirst && !state.routeOn) { state.view.flyTo([ll.lat, ll.lng], 18, sheetH()); }
-    state.gpsFirst = false;
     liveStep(ll, pos.coords.accuracy);
+    state.view.followUser([ll.lat, ll.lng], headingFor(pos, ll), sheetH());
+  }
+
+  /** اتجاه الحركة: coords.heading عند المشي الفعلي، وإلا اتجاه المسار القادم (~15م أمام المستخدم)؛ null = أبقِ الاتجاه الحالي */
+  function headingFor(pos, ll) {
+    const h = pos.coords.heading;
+    if (typeof h === 'number' && !isNaN(h) && pos.coords.speed > 0.7) return h;
+    if (state.routeOn && state.live && state.live.pts.length > 1) {
+      const ahead = Router.pointAlong(state.live.pts, 15);
+      if (Router.haversine(ll, ahead) > 3) return Router.bearing(ll, ahead);
+    }
+    return null;
   }
 
   /**
@@ -481,7 +500,6 @@
         if (d < ARRIVE_M && !live.arrived) { live.arrived = true; toast(tr('live_arrived')); }
         else if (d >= ARRIVE_M * 2) live.arrived = false;
       }
-      state.view.keepInView([ll.lat, ll.lng]);
     }
     updateLiveStats();
   }

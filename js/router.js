@@ -150,6 +150,25 @@
     return { pts, distance: pathLength(pts) };
   }
 
+  /** الاتجاه (درجات من الشمال مع عقارب الساعة) من a إلى b */
+  function bearing(a, b) {
+    const k = Math.PI / 180, dl = (b.lng - a.lng) * k;
+    const y = Math.sin(dl) * Math.cos(b.lat * k);
+    const x = Math.cos(a.lat * k) * Math.sin(b.lat * k) - Math.sin(a.lat * k) * Math.cos(b.lat * k) * Math.cos(dl);
+    return (Math.atan2(y, x) / k + 360) % 360;
+  }
+
+  /** النقطة على مسار [[lat,lng],...] التي تبعد m متراً عن بدايته (أو نهايته إن كان أقصر) */
+  function pointAlong(pts, m) {
+    let acc = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const a = { lat: pts[i - 1][0], lng: pts[i - 1][1] }, b = { lat: pts[i][0], lng: pts[i][1] }, d = haversine(a, b);
+      if (acc + d >= m && d > 0) { const t = (m - acc) / d; return { lat: a.lat + (b.lat - a.lat) * t, lng: a.lng + (b.lng - a.lng) * t }; }
+      acc += d;
+    }
+    const l = pts[pts.length - 1]; return { lat: l[0], lng: l[1] };
+  }
+
   const walkingSeconds = (m) => m / WALK_SPEED;
 
   function formatDistance(m) {
@@ -165,5 +184,5 @@
     return Math.floor(min / 60) + ' س ' + (min % 60) + ' د';
   }
 
-  global.Router = { WALK_SPEED, haversine, buildGraph, shortestPath, nearestNode, projectOnSegment, pathLength, snapToPath, routeFromPoint, walkingSeconds, formatDistance, formatDuration };
+  global.Router = { WALK_SPEED, haversine, buildGraph, shortestPath, nearestNode, projectOnSegment, bearing, pointAlong, pathLength, snapToPath, routeFromPoint, walkingSeconds, formatDistance, formatDuration };
 })(window);

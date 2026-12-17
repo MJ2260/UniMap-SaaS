@@ -26,7 +26,7 @@
 | `assets/images/` | صور واجهات البنايات والقاعات (مجلد فرعي لكل جامعة: `<tenant-id>/`) |
 | `assets/icons/` | الأيقونات والشعارات (مجلد فرعي لكل جامعة) |
 | `css/` | ملفات التصميم |
-| `js/` | `features.js` (الميزات)، `router.js` (Dijkstra)، `i18n.js` (AR/EN)، `map.js` (Leaflet)، `app.js` (الواجهة) — بدون أدوات بناء |
+| `js/` | `features.js` (الميزات)، `router.js` (Dijkstra)، `i18n.js` (AR/EN)، `map.js` (MapLibre GL JS)، `app.js` (الواجهة) — بدون أدوات بناء |
 | `data/tenants/` | ملف JSON لكل جامعة؛ `uok-demo.json` بيانات وهمية للتجربة |
 | `index.html`, `serve.js` | صفحة التطبيق وخادم التطوير المحلي (`node serve.js`) |
 | `admin.html`, `css/admin.css`, `js/admin.js` | لوحة الإدارة ومولّد QR (أداة محلية بلا تسجيل دخول؛ تصدّر JSON ولا تحفظ على خادم) |

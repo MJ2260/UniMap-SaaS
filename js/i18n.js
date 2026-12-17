@@ -37,6 +37,7 @@
       gps_unsupported: 'المتصفح لا يدعم تحديد الموقع', gps_locating: 'جارٍ تحديد موقعك…', gps_stopped: 'تم إيقاف التتبع الحي',
       gps_outside: 'أنت خارج حدود الحرم الجامعي حالياً، سيبقى التوجيه من نقطة البداية الحالية',
       live_near: 'موقعك الحي (قرب {place})', gps_denied: 'تم رفض إذن الموقع. فعّله من إعدادات المتصفح.', gps_fail: 'تعذّر تحديد موقعك حالياً.',
+      compass_north: 'إعادة الشمال لأعلى', compass_heading: 'اتجاه الحركة للأمام', tilt_exit: 'الخروج من وضع المنظور', tilt_enter: 'وضع المنظور ثلاثي الأبعاد', fatal_webgl: 'متصفحك لا يدعم الرسوميات ثلاثية الأبعاد (WebGL) المطلوبة لعرض الخريطة. جرّب متصفحاً أحدث.',
       live_start: 'تشغيل التتبع الحي', live_stop: 'إيقاف التتبع الحي', rerouted: 'تم تحديث المسار', live_arrived: 'وصلت إلى وجهتك 👋', live_on_toast: 'التتبع الحي يعمل — اختر وجهة لبدء التوجيه',
       start_set: 'تم تحديد نقطة البداية: {name}', offline: 'أنت غير متصل — تعمل الخريطة من الذاكرة المحفوظة', online: 'عاد الاتصال بالإنترنت'
     },
@@ -64,6 +65,7 @@
       gps_unsupported: 'Your browser does not support location', gps_locating: 'Locating you…', gps_stopped: 'Live tracking stopped',
       gps_outside: 'You are currently outside the campus; routing will stay from the current starting point',
       live_near: 'Your live location (near {place})', gps_denied: 'Location permission was denied. Enable it in your browser settings.', gps_fail: 'Could not determine your location right now.',
+      compass_north: 'Reset north to up', compass_heading: 'Heading up (follow direction)', tilt_exit: 'Exit perspective view', tilt_enter: '3D perspective view', fatal_webgl: 'Your browser does not support the WebGL graphics needed to show the map. Please try a newer browser.',
       live_start: 'Start live tracking', live_stop: 'Stop live tracking', rerouted: 'Route updated', live_arrived: 'You have arrived 👋', live_on_toast: 'Live tracking is on — pick a destination to start guidance',
       start_set: 'Starting point set: {name}', offline: 'You are offline — the map is running from saved data', online: 'Back online'
     }

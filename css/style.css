@@ -43,14 +43,12 @@ button { cursor: pointer; }
 }
 
 #map { position: fixed; inset: 0; direction: ltr; background: var(--bg); }
-/* فلتر داكن لبلاط OSM */
-.tiles-dark { filter: invert(1) hue-rotate(195deg) brightness(0.82) contrast(0.92) saturate(0.55); }
-.leaflet-container { font-family: 'Cairo', sans-serif; background: var(--bg); }
-.leaflet-control-attribution { background: rgba(11, 16, 32, 0.6) !important; color: var(--muted) !important; font-size: 10px; }
-.leaflet-control-attribution a { color: var(--accent-2) !important; }
-.leaflet-top.leaflet-left { top: 122px; }
-.leaflet-bar { border: 1px solid var(--stroke) !important; box-shadow: var(--shadow) !important; border-radius: 14px !important; overflow: hidden; }
-.leaflet-bar a { background: var(--glass-strong) !important; color: var(--text) !important; border-bottom-color: var(--stroke) !important; }
+.maplibregl-map { font-family: 'Cairo', sans-serif; }
+.maplibregl-canvas { outline: none; }
+.maplibregl-ctrl-attrib { background: rgba(11, 16, 32, 0.6) !important; color: var(--muted) !important; font-size: 10px; }
+.maplibregl-ctrl-attrib a { color: var(--accent-2) !important; }
+.maplibregl-ctrl-attrib-button { background-color: rgba(11, 16, 32, 0.6) !important; }
+.maplibregl-ctrl-bottom-right { z-index: 1; }
 
 /* ===== الشريط العلوي ===== */
 .topbar {
@@ -164,13 +162,16 @@ html[dir=ltr] .mk { direction: ltr; }
 .pin--user .pin__ring { background: rgba(77, 163, 255, 0.5); }
 @keyframes pulse { to { width: 56px; height: 56px; opacity: 0; } }
 
-/* ===== المسار: خط متقطع متحرك ===== */
-.route-glow { stroke: var(--accent-2); stroke-opacity: 0.28; }
-.route-line { stroke: var(--accent-2); animation: dash 0.9s linear infinite; filter: drop-shadow(0 0 4px var(--accent-2)); }
-.campus-outline { stroke: var(--accent-2); }
 
 /* ===== أزرار التكبير + زر تبديل الطبقة: عمود واحد بنفس الحجم (36px) والمحاذاة ===== */
-.leaflet-top.leaflet-left .leaflet-bar a { width: 36px; height: 36px; line-height: 36px; font-size: 20px; }
+/* عمود أزرار الخريطة: تكبير/تصغير، طبقة، تتبع حي، بوصلة، 3D — كلها بعرض 38px ومحاذاة واحدة على يسار الخريطة */
+.map-ctl { position: absolute; top: 122px; left: 10px; z-index: 2; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; direction: ltr; }
+.map-ctl [hidden] { display: none; }
+.zoom-sw { width: 38px; border-radius: 14px; overflow: hidden; background: var(--glass-strong); border: 1px solid var(--stroke); box-shadow: var(--shadow); }
+.zoom-sw__btn { display: block; width: 100%; height: 36px; padding: 0; border: 0; background: transparent; color: var(--text); font: 500 22px/36px 'Cairo', sans-serif; cursor: pointer; }
+.zoom-sw__btn + .zoom-sw__btn { border-top: 1px solid var(--stroke); }
+.zoom-sw__btn:hover, .zoom-sw__btn:active { background: rgba(255, 255, 255, 0.1); color: var(--accent-2); }
+.zoom-sw__btn:focus-visible { outline: 2px solid var(--accent-2); outline-offset: -3px; }
 .layer-sw {
   width: 38px; height: 38px; padding: 0; border-radius: 14px; overflow: hidden; /* 36px داخلية + حدّ 1px = نفس عرض شريط التكبير */
   background: var(--glass-strong); border: 1px solid var(--stroke); box-shadow: var(--shadow);
@@ -182,22 +183,24 @@ html[dir=ltr] .mk { direction: ltr; }
 .layer-sw__btn:hover, .layer-sw__btn:active { background: rgba(255, 255, 255, 0.1); color: var(--accent-2); }
 .layer-sw__btn:focus-visible { outline: 2px solid var(--accent-2); outline-offset: -3px; }
 .layer-sw__btn svg { display: block; }
-.locate-sw { margin-top: 8px !important; }
 .locate-sw.is-live { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-color: transparent; }
 .locate-sw.is-live .layer-sw__btn { color: #fff; }
 .locate-sw.is-live .layer-sw__btn svg { animation: live-pulse 1.6s ease-in-out infinite; }
 @keyframes live-pulse { 50% { transform: scale(1.18); opacity: 0.75; } }
+.compass-ico { display: grid; place-items: center; transition: transform 0.15s linear; }
+.tilt-ico { font: 800 12px/1 'Cairo', sans-serif; letter-spacing: 0.3px; }
+.tilt-sw.is-on { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-color: transparent; }
+.tilt-sw.is-on .layer-sw__btn { color: #fff; }
+.mk-wrap { width: 0; height: 0; }
+.mk-wrap:focus-visible { outline: none; }
+.mk-wrap:focus-visible .mk__dot { outline: 3px solid var(--accent-2); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .locate-sw.is-live .layer-sw__btn svg { animation: none; } }
 
 /* ===== وضوح العناصر فوق صور القمر الصناعي: مسار بإطار داكن وخط أبيض، وعلامات بظل وحدود أقوى ===== */
-.base-satellite .route-glow { stroke: #050a18; stroke-opacity: 0.7; stroke-width: 14; }
-.base-satellite .route-line { stroke: #fff; filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 6px var(--accent-glow)); }
-.base-satellite .campus-outline { stroke: #fff; stroke-opacity: 0.9; stroke-width: 2; }
 .base-satellite .mk__dot { border-color: #fff; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5), 0 6px 18px rgba(0, 0, 0, 0.7); }
 .base-satellite .mk__label { background: rgba(5, 10, 24, 0.92); border-color: rgba(255, 255, 255, 0.35); }
 .base-satellite .pin__core { box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55), 0 2px 10px rgba(0, 0, 0, 0.7); }
-.base-satellite .leaflet-control-attribution { background: rgba(5, 10, 24, 0.75) !important; }
-@keyframes dash { to { stroke-dashoffset: -22; } }
+.base-satellite .maplibregl-ctrl-attrib { background: rgba(5, 10, 24, 0.75) !important; }
 
 /* ===== البطاقة السفلية ===== */
 .sheet {

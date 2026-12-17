@@ -124,7 +124,7 @@ cd C:\UniMap-SaaS
 node serve.js          # ثم افتح http://localhost:8080/
 ```
 
-(بديل: `python -m http.server 8080`). يحتاج الاتصال بالإنترنت لتحميل Leaflet والخط وبلاط الخريطة.
+(بديل: `python -m http.server 8080`). يحتاج الاتصال بالإنترنت لتحميل MapLibre GL JS والخط وبلاط الخريطة.
 
 ### معاملات الرابط (URL params)
 
@@ -155,7 +155,7 @@ node serve.js          # ثم افتح http://localhost:8080/
 | ملفات الواجهة | Stale-While-Revalidate (تُخدم من الكاش فوراً وتتحدّث بالخلفية) |
 | `data/tenants/*.json` | الشبكة أولاً بمهلة 3 ثوانٍ ثم آخر نسخة محفوظة |
 | بلاط الخريطة | الكاش أولاً، حتى 400 بلاطة (الأقدم يُحذف) |
-| Leaflet والخطوط | Stale-While-Revalidate |
+| MapLibre والخطوط | Stale-While-Revalidate |
 
 التنقّل (navigate): الصفحة الرئيسية (`/` و`/index.html`) فقط تُخدم كـ app shell من الكاش؛ أي صفحة أخرى مثل `admin.html` تذهب للشبكة دون تدخل من الـ SW.
 
@@ -193,7 +193,7 @@ node tools/make-icons.js                          # توليد أيقونات PW
 | `js/features.js` | حساب الميزات الفعلية للبناية |
 | `js/i18n.js` | الترجمة AR/EN لواجهة الخريطة (قاموس النصوص، تنسيق المسافة والوقت، اختيار اللغة). اللغة: `?lang=ar\|en` ← المحفوظة في المتصفح ← `info.default_language` ← `ar`. أسماء البنايات والقاعات من `name.ar`/`name.en` في ملف الجامعة، والعربي بديل إن غاب الإنجليزي. لإضافة نص: أضف مفتاحه في `ar` و`en` ثم `I18n.t('key')` أو `data-i18n` في HTML |
 | `js/router.js` | الرسم البياني، Dijkstra، المسافة والوقت |
-| `js/map.js` | Leaflet: الخريطة، العلامات، المسار، الموقع الحي |
+| `js/map.js` | MapLibre GL JS: الخريطة (raster)، العلامات، المسار، الموقع الحي، وضع الملاحة المنظوري (pitch/bearing) |
 | `js/app.js` | البحث، البطاقة السفلية، GPS، التبديل التجريبي |
 | `serve.js` | خادم محلي بلا اعتماديات |
 | `manifest.json`, `sw.js`, `js/pwa.js` | PWA والعمل دون اتصال |
