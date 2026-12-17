@@ -31,7 +31,7 @@
 | `index.html`, `serve.js` | صفحة التطبيق وخادم التطوير المحلي (`node serve.js`) |
 | `admin.html`, `css/admin.css`, `js/admin.js` | لوحة الإدارة ومولّد QR (أداة محلية بلا تسجيل دخول؛ تصدّر JSON ولا تحفظ على خادم) |
 | `manifest.json`, `sw.js`, `js/pwa.js` | PWA/الكاش (ارفع `VERSION` في `sw.js` عند كسر التوافق) |
-| `tools/` | `tenant-tools.js` (validate/weights) و`make-icons.js` — شغّل `validate` بعد أي تعديل على ملف جامعة |
+| `tools/` | `tenant-tools.js` (validate/weights) و`osm-graph.js` (بناء الرسم من OSM) و`graph-editor.html` (محرّر الممرات المرئي) و`make-icons.js` — شغّل `validate` بعد أي تعديل على ملف جامعة |
 | `PROGRESS.md` | خطة المشروع كقائمة مهام وحالة التقدم |
 | `DECISIONS_LOG.md` | سجل القرارات والخطوات (ماذا/كيف/لماذا/صيانة) |
 | `README.md` | شرح الهيكل ومخطط البيانات وإضافة جامعة جديدة |

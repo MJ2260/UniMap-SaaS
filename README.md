@@ -178,6 +178,8 @@ node serve.js          # ثم افتح http://localhost:8080/
 \`\`\`powershell
 node tools/tenant-tools.js validate <tenant-id>   # فحص سلامة ملف الجامعة
 node tools/tenant-tools.js weights  <tenant-id>   # إعادة حساب أوزان الحواف (Haversine)
+node tools/osm-graph.js <tenant-id> [--osm ملف.json] [--dry]   # بناء رسم الممرات من OpenStreetMap (Overpass) وربط المداخل
+# محرّر الممرات المرئي (مع node serve.js): http://localhost:8080/tools/graph-editor.html?tenant=<tenant-id>
 node tools/make-icons.js                          # توليد أيقونات PWA
 \`\`\`
 

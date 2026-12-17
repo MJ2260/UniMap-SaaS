@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>محرّر رسم الممرات — UniMap</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  html, body { height: 100%; margin: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
+  #map { position: absolute; inset: 52px 0 0 0; }
+  #bar { position: absolute; inset: 0 0 auto 0; height: 52px; display: flex; gap: 8px; align-items: center; padding: 0 10px; background: #0b1020; color: #fff; overflow-x: auto; z-index: 1000; }
+  #bar button, #bar select { height: 34px; border: 1px solid #3a4666; background: #1a2340; color: #fff; border-radius: 8px; padding: 0 12px; font: inherit; cursor: pointer; white-space: nowrap; }
+  #bar button.on { background: #1a73e8; border-color: #1a73e8; }
+  #bar button.save { background: #1f9d6a; border-color: #1f9d6a; }
+  #stat { margin-inline-start: auto; font-size: 13px; opacity: 0.9; white-space: nowrap; }
+  .nd { width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #fff; border: 2px solid #111; box-sizing: border-box; }
+  .nd.ent { background: #1a73e8; border-color: #fff; width: 16px; height: 16px; margin: -8px 0 0 -8px; }
+  .nd.sel { background: #ffea00; box-shadow: 0 0 0 4px rgba(255,234,0,.5); }
+  .nd.iso { background: #ff3b30; }
+  .tip { background: rgba(0,0,0,.75); color: #fff; border: 0; font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <button data-mode="move" class="on">تحريك</button>
+  <button data-mode="add">+ عقدة</button>
+  <button data-mode="link">وصل</button>
+  <button data-mode="del">حذف</button>
+  <select id="tenant"><option value="uok-demo">uok-demo</option></select>
+  <button id="base">قمر صناعي / داكن</button>
+  <button id="save" class="save">حفظ في الملف</button>
+  <button id="dl">تنزيل JSON</button>
+  <span id="stat"></span>
+</div>
+<div id="map"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+/* محرّر رسم الممرات (أداة تطوير محلية): تحريك العقد، إضافة عقدة (تشطر الحافة إن كانت قريبة)، وصل عقدتين، حذف.
+   الأحمر = عقدة غير متصلة بباقي الشبكة. الأزرق = مدخل بناية (مقفول، يُحرَّك من البناية نفسها).
+   "حفظ في الملف" يتطلب تشغيل `node serve.js` (يكتب graph_nodes/graph_edges فقط). بعد الحفظ شغّل:
+   node tools/tenant-tools.js validate <tenant-id>   */
+const params = new URLSearchParams(location.search);
+let tenant = params.get('tenant') || 'uok-demo';
+const $ = (id) => document.getElementById(id);
+const hav = (a, b) => { const r = Math.PI / 180, dl = (b.lat - a.lat) * r, dg = (b.lng - a.lng) * r;
+  const h = Math.sin(dl / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dg / 2) ** 2; return 2 * 6371000 * Math.asin(Math.sqrt(h)); };
+function project(p, a, b) {
+  const mLat = 111320, mLng = 111320 * Math.cos(p.lat * Math.PI / 180);
+  const ax = (a.lng - p.lng) * mLng, ay = (a.lat - p.lat) * mLat, bx = (b.lng - p.lng) * mLng, by = (b.lat - p.lat) * mLat;
+  const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy, t = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
+  return { t, dist: Math.hypot(ax + t * dx, ay + t * dy), point: { lat: a.lat + (b.lat - a.lat) * t, lng: a.lng + (b.lng - a.lng) * t } };
+}
+
+let T, nodes, edges, initial = '', mode = 'move', sel = null, map, layer, sat, dark, seq = 1;
+const byId = () => new Map(nodes.map((n) => [n.id, n]));
+const newNodeId = () => { const ids = new Set(nodes.map((n) => n.id)); let id; do { id = 'n-j' + String(900 + seq++).padStart(3, '0'); } while (ids.has(id)); return id; };
+const newEdgeId = () => { const ids = new Set(edges.map((e) => e.id)); let i = edges.length + 1, id; do { id = 'e-' + String(i++).padStart(3, '0'); } while (ids.has(id)); return id; };
+const hasEdge = (a, b) => edges.some((e) => (e.from === a && e.to === b) || (e.from === b && e.to === a));
+const addEdge = (a, b) => { if (a !== b && !hasEdge(a, b)) edges.push({ id: newEdgeId(), from: a, to: b, weight: 1, bidirectional: true, accessible: true }); };
+
+function components() {
+  const adj = new Map(nodes.map((n) => [n.id, []]));
+  edges.forEach((e) => { if (adj.has(e.from) && adj.has(e.to)) { adj.get(e.from).push(e.to); adj.get(e.to).push(e.from); } });
+  const comp = new Map(); let c = 0;
+  nodes.forEach((n) => { if (comp.has(n.id)) return; c++; const st = [n.id]; comp.set(n.id, c); while (st.length) { const x = st.pop(); adj.get(x).forEach((y) => { if (!comp.has(y)) { comp.set(y, c); st.push(y); } }); } });
+  return { comp, count: c };
+}
+
+function render() {
+  layer.clearLayers();
+  const m = byId();
+  const { comp, count } = components();
+  // المكوّن "الرئيسي" = الذي فيه أكبر عدد من المداخل
+  const cnt = new Map(); nodes.filter((n) => n.type === 'entrance').forEach((n) => cnt.set(comp.get(n.id), (cnt.get(comp.get(n.id)) || 0) + 1));
+  const main = [...cnt.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  edges.forEach((e) => {
+    const a = m.get(e.from), b = m.get(e.to); if (!a || !b) return;
+    const pl = L.polyline([[a.lat, a.lng], [b.lat, b.lng]], { color: '#ffea00', weight: 4, opacity: 0.9 }).addTo(layer);
+    pl.on('click', (ev) => { if (mode === 'del') { L.DomEvent.stop(ev); edges = edges.filter((x) => x !== e); render(); } });
+    if (mode === 'del') pl.bindTooltip(Math.round(hav(a, b)) + ' م', { className: 'tip', sticky: true });
+  });
+  nodes.forEach((n) => {
+    const ent = n.type === 'entrance', iso = comp.get(n.id) !== main;
+    const icon = L.divIcon({ className: '', iconSize: [0, 0], html: `<div class="nd${ent ? ' ent' : ''}${sel === n.id ? ' sel' : ''}${iso ? ' iso' : ''}"></div>` });
+    const mk = L.marker([n.lat, n.lng], { icon, draggable: mode === 'move' && !ent, zIndexOffset: ent ? 500 : 0 }).addTo(layer);
+    if (ent) mk.bindTooltip(n.label || n.id, { className: 'tip', permanent: false });
+    mk.on('dragend', () => { const p = mk.getLatLng(); n.lat = +p.lat.toFixed(7); n.lng = +p.lng.toFixed(7); render(); });
+    mk.on('click', (ev) => {
+      L.DomEvent.stop(ev);
+      if (mode === 'link') { if (!sel) sel = n.id; else { addEdge(sel, n.id); sel = null; } render(); }
+      else if (mode === 'del' && !ent) { nodes = nodes.filter((x) => x !== n); edges = edges.filter((e) => e.from !== n.id && e.to !== n.id); render(); }
+    });
+  });
+  const lonely = nodes.filter((n) => comp.get(n.id) !== main).length;
+  const total = edges.reduce((s, e) => { const a = m.get(e.from), b = m.get(e.to); return a && b ? s + hav(a, b) : s; }, 0);
+  $('stat').textContent = `${nodes.length} عقدة • ${edges.length} حافة • ${Math.round(total)} م • مكوّنات: ${count}${lonely ? ' • ⚠ ' + lonely + ' عقدة معزولة (أحمر)' : ' ✓'}`;
+}
+
+function payload() {
+  const m = byId();
+  return { graph_nodes: nodes, graph_edges: edges.map((e) => { const a = m.get(e.from), b = m.get(e.to); return Object.assign({}, e, { weight: Math.max(0.5, Math.round(hav(a, b) * 10) / 10) }); }) };
+}
+
+function onMapClick(ev) {
+  if (mode !== 'add') { if (mode === 'link') { sel = null; render(); } return; }
+  const p = { lat: +ev.latlng.lat.toFixed(7), lng: +ev.latlng.lng.toFixed(7) };
+  const m = byId(); let best = null;
+  edges.forEach((e) => { const r = project(p, m.get(e.from), m.get(e.to)); if (!best || r.dist < best.dist) best = { e, ...r }; });
+  const id = newNodeId();
+  if (best && best.dist < 8) { // شطر الحافة
+    const q = { lat: +best.point.lat.toFixed(7), lng: +best.point.lng.toFixed(7) };
+    nodes.push({ id, lat: q.lat, lng: q.lng, type: 'junction', label: '' });
+    const { from, to } = best.e; edges = edges.filter((x) => x !== best.e); addEdge(from, id); addEdge(id, to);
+  } else nodes.push({ id, lat: p.lat, lng: p.lng, type: 'junction', label: '' });
+  render();
+}
+
+async function load() {
+  T = await (await fetch(`../data/tenants/${tenant}.json`, { cache: 'no-store' })).json();
+  const draft = localStorage.getItem('graph-draft:' + tenant);
+  const src = draft && confirm('يوجد مسودة غير محفوظة لهذه الجامعة. استعادتها؟') ? JSON.parse(draft) : { graph_nodes: T.graph_nodes, graph_edges: T.graph_edges };
+  nodes = JSON.parse(JSON.stringify(src.graph_nodes)); edges = JSON.parse(JSON.stringify(src.graph_edges));
+  if (!map) {
+    map = L.map('map', { maxZoom: 22, zoomControl: true }).setView([T.bounds.center.lat, T.bounds.center.lng], 18);
+    sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 19, maxZoom: 22, attribution: 'Tiles © Esri' }).addTo(map);
+    dark = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png', { maxNativeZoom: 19, maxZoom: 22, subdomains: 'abcd' });
+    layer = L.layerGroup().addTo(map);
+    map.on('click', onMapClick);
+    L.polygon(T.bounds.polygon, { color: '#fff', weight: 1.5, dashArray: '4 6', fill: false, interactive: false }).addTo(map);
+    T.buildings.forEach((b) => L.circleMarker([b.location.lat, b.location.lng], { radius: 3, color: '#1a73e8', interactive: false }).addTo(map));
+  }
+  initial = JSON.stringify({ graph_nodes: nodes, graph_edges: edges });
+  render();
+}
+
+document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {
+  mode = b.dataset.mode; sel = null;
+  document.querySelectorAll('[data-mode]').forEach((x) => x.classList.toggle('on', x === b));
+  render();
+}));
+$('base').onclick = () => { if (map.hasLayer(sat)) { map.removeLayer(sat); dark.addTo(map); } else { map.removeLayer(dark); sat.addTo(map); } };
+$('dl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(payload(), null, 2)], { type: 'application/json' })); a.download = tenant + '-graph.json'; a.click(); };
+$('save').onclick = async () => {
+  try {
+    const r = await fetch('/__graph/' + tenant, { method: 'POST', headers: { 'X-UniMap-Editor': '1' }, body: JSON.stringify(payload()) });
+    if (!r.ok) throw new Error(r.status);
+    localStorage.removeItem('graph-draft:' + tenant);
+    alert('تم الحفظ في data/tenants/' + tenant + '.json\nشغّل: node tools/tenant-tools.js validate ' + tenant);
+  } catch (e) { alert('تعذّر الحفظ (' + e.message + '). شغّل `node serve.js` أو استخدم «تنزيل JSON».'); }
+};
+setInterval(() => { if (!nodes) return; const cur = JSON.stringify({ graph_nodes: nodes, graph_edges: edges }); try { if (cur !== initial) localStorage.setItem('graph-draft:' + tenant, cur); } catch (e) {} }, 4000);
+fetch('../data/tenants/index.json').then((r) => r.json()).then((reg) => {
+  $('tenant').innerHTML = (reg.tenants || []).map((t) => `<option value="${t.id}"${t.id === tenant ? ' selected' : ''}>${t.id}</option>`).join('');
+}).catch(() => {});
+$('tenant').onchange = (e) => { tenant = e.target.value; load(); };
+load();
+</script>
+</body>
+</html>
