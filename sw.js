@@ -11,7 +11,7 @@
  *
  * عند تعديل أي ملف واجهة بشكل يكسر التوافق مع النسخة القديمة: ارفع رقم VERSION.
  */
-const VERSION = 'v3'; // v3: manifest ثابت بدل Blob (يحدّث كاش الواجهة)؛ v2: إصلاح استبدال admin.html بـ index.html
+const VERSION = 'v4'; // v4: تنسيق جديد لـ admin.css (كاش SWR كان سيعرض القديم مرة)؛ v3: manifest ثابت بدل Blob؛ v2: إصلاح استبدال admin.html بـ index.html
 const SHELL = `unimap-shell-${VERSION}`;
 const DATA = `unimap-data-${VERSION}`;
 const TILES = `unimap-tiles-${VERSION}`;
