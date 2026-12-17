@@ -9,7 +9,18 @@
     if (window.caches) caches.keys().then((ks) => ks.forEach((k) => caches.delete(k)));
     return;
   }
+  // كان هناك SW مسيطر قبل تحميل الصفحة؟ (إن لم يكن فهذه أول زيارة: لا داعي لإعادة التحميل عند أول claim)
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloaded) return; // مرة واحدة فقط لمنع التكرار اللانهائي
+    reloaded = true;
+    location.reload();
+  });
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js').catch((e) => console.warn('SW registration failed:', e));
+    navigator.serviceWorker.register('sw.js').then((reg) => {
+      // الصفحات المفتوحة طويلاً: افحص وجود نسخة جديدة عند العودة للتبويب
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+    }).catch((e) => console.warn('SW registration failed:', e));
   });
 })();

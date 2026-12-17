@@ -2,16 +2,16 @@
  * الهدف: عمل الموقع بسرعة ومع ضعف/انقطاع الإنترنت داخل الكليات.
  *
  * الاستراتيجيات:
- *  - ملفات الواجهة (نفس النطاق: html/css/js/أيقونات/manifest): Stale-While-Revalidate
- *  - التنقّل (navigate): الصفحة الرئيسية فقط (/ و/index.html) تُخدم كـ app shell من الكاش.
+ *  - ملفات الواجهة (نفس النطاق: html/css/js/أيقونات/manifest): Network-First (مهلة 4ث) ثم الكاش عند انقطاع الإنترنت
+ *  - التنقّل (navigate): الصفحة الرئيسية فقط (/ و/index.html): Network-First أيضاً، والكاش احتياط للعمل دون اتصال.
  *    أي صفحة تنقّل أخرى (admin.html وغيرها) لا يعترضها الـ SW إطلاقاً فتذهب للشبكة كما هي.
  *  - بيانات الجامعات data/tenants/*.json: Network-first مع مهلة 3 ثوانٍ ثم الكاش (بيانات أحدث إن أمكن)
  *  - بلاط الخريطة (OSM/Carto): Cache-first مع حد أقصى لعدد البلاطات (يُحذف الأقدم)
- *  - موارد خارجية أخرى (MapLibre، الخطوط): Stale-While-Revalidate
+ *  - موارد خارجية ثابتة (MapLibre بنسخة مثبّتة، الخطوط): Stale-While-Revalidate (أي Cache-First فعلياً مع تحديث بالخلفية)
  *
  * عند تعديل أي ملف واجهة بشكل يكسر التوافق مع النسخة القديمة: ارفع رقم VERSION.
  */
-const VERSION = 'v15'; // v15: تخفيف العلامات في وضع الملاحة؛ v14: تلميح «وضع بدون GPS»؛ v13: سرعة معاينة المسار 1.4 م/ث وزر المضاعف؛ v12: كاش أكبر للبلاط (عرض منظوري يحمّل بلاطاً أكثر) + كل ملفات الجامعات في الـ shell للعمل دون إنترنت؛ v11: MapLibre GL JS (ملفات جديدة في كاش CDN)؛ v10: شبكة ممرات OSM الحقيقية لـ uok-demo؛ v9: ملاحة GPS حية + إخفاء نصوص الاشتراك عن الطلاب؛ v8: بيانات uok-demo الحقيقية (24 موقعاً) — الكاش القديم يحمل الجامعة التجريبية السابقة؛ v7: زر الطبقات مدمج (أيقونة)؛ v6: طبقة القمر الصناعي (Esri) وزر الطبقات؛ v5: دعم AR/EN (ملف js/i18n.js جديد وتغيّر app/index/style)؛ v4: تنسيق جديد لـ admin.css (كاش SWR كان سيعرض القديم مرة)؛ v3: manifest ثابت بدل Blob؛ v2: إصلاح استبدال admin.html بـ index.html
+const VERSION = 'v16'; // v16: Network-First لملفات التطبيق والبيانات (تحديث فوري بأول زيارة) + إعادة تحميل تلقائية عند نسخة جديدة؛ v15: تخفيف العلامات في وضع الملاحة؛ v14: تلميح «وضع بدون GPS»؛ v13: سرعة معاينة المسار 1.4 م/ث وزر المضاعف؛ v12: كاش أكبر للبلاط (عرض منظوري يحمّل بلاطاً أكثر) + كل ملفات الجامعات في الـ shell للعمل دون إنترنت؛ v11: MapLibre GL JS (ملفات جديدة في كاش CDN)؛ v10: شبكة ممرات OSM الحقيقية لـ uok-demo؛ v9: ملاحة GPS حية + إخفاء نصوص الاشتراك عن الطلاب؛ v8: بيانات uok-demo الحقيقية (24 موقعاً) — الكاش القديم يحمل الجامعة التجريبية السابقة؛ v7: زر الطبقات مدمج (أيقونة)؛ v6: طبقة القمر الصناعي (Esri) وزر الطبقات؛ v5: دعم AR/EN (ملف js/i18n.js جديد وتغيّر app/index/style)؛ v4: تنسيق جديد لـ admin.css (كاش SWR كان سيعرض القديم مرة)؛ v3: manifest ثابت بدل Blob؛ v2: إصلاح استبدال admin.html بـ index.html
 const SHELL = `unimap-shell-${VERSION}`;
 const DATA = `unimap-data-${VERSION}`;
 const TILES = `unimap-tiles-${VERSION}`;
@@ -19,6 +19,7 @@ const EXTERNAL = `unimap-ext-${VERSION}`;
 const KEEP = [SHELL, DATA, TILES, EXTERNAL];
 const MAX_TILES = 1500; // العرض المنظوري (pitch) يحمّل بلاطاً أكثر بكثير من المسطّح
 const DATA_TIMEOUT_MS = 3000;
+const SHELL_TIMEOUT_MS = 4000;
 
 const SHELL_FILES = [
   './', 'index.html', 'manifest.json', 'css/style.css',
@@ -34,7 +35,8 @@ const CDN_FILES = [
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const shell = await caches.open(SHELL);
-    await shell.addAll(SHELL_FILES);
+    // cache:'reload' يتجاوز كاش HTTP للمتصفح (GitHub Pages يضع max-age=10د) لنضمن تخزين أحدث نسخة
+    await shell.addAll(SHELL_FILES.map((f) => new Request(f, { cache: 'reload' })));
     // موارد CDN غير قابلة للقراءة (opaque) فتُخزَّن واحداً واحداً دون إفشال التثبيت إن تعذّر أحدها
     const ext = await caches.open(EXTERNAL);
     await Promise.all(CDN_FILES.map((u) => fetch(u, { mode: 'no-cors' }).then((r) => ext.put(u, r)).catch(() => {})));
@@ -69,16 +71,33 @@ self.addEventListener('fetch', (event) => {
     if (req.mode === 'navigate') {
       // لا نعترض إلا صفحة التطبيق الرئيسية؛ غير ذلك (admin.html …) يُترك للشبكة
       if (!isAppPage(url)) return;
-      return event.respondWith(swr(req, SHELL, true));
+      return event.respondWith(networkFirst(req, SHELL, true));
     }
-    return event.respondWith(swr(req, SHELL, false));
+    return event.respondWith(networkFirst(req, SHELL, false));
   }
   if (url.hostname === 'unpkg.com' || url.hostname === 'cdn.jsdelivr.net' || url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
     return event.respondWith(swr(req, EXTERNAL, false));
   }
 });
 
-/** Stale-While-Revalidate. للتنقّل نتجاهل الـ query (?tenant=...&to=...) ونخدم index.html المخزَّنة */
+/** Network-First بمهلة: أحدث نسخة من الشبكة (متجاوزين كاش HTTP)، وإن فشلت أو تأخرت فآخر نسخة محفوظة */
+async function networkFirst(req, cacheName, isNav) {
+  const cache = await caches.open(cacheName);
+  const key = isNav ? new Request(new URL('index.html', self.registration.scope).href) : req;
+  try {
+    const res = await new Promise((resolve, reject) => {
+      const t = setTimeout(() => reject(new Error('timeout')), SHELL_TIMEOUT_MS);
+      fetch(req, { cache: 'no-cache' }).then((r) => { clearTimeout(t); resolve(r); }, (e) => { clearTimeout(t); reject(e); });
+    });
+    if (res && res.ok) cache.put(key, res.clone());
+    return res;
+  } catch (e) {
+    const cached = (await cache.match(key, { ignoreSearch: true })) || (await caches.match(key, { ignoreSearch: true }));
+    return cached || Response.error();
+  }
+}
+
+/** Stale-While-Revalidate (للموارد الخارجية المثبّتة بنسخة فقط). للتنقّل نتجاهل الـ query (?tenant=...&to=...) ونخدم index.html المخزَّنة */
 async function swr(req, cacheName, isNav) {
   const cache = await caches.open(cacheName);
   const key = isNav ? new Request(new URL('index.html', self.registration.scope).href) : req;
