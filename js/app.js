@@ -13,6 +13,7 @@
     start: null,          // {nodeId, latlng, label, source: 'default'|'url'|'building'|'gps'}
     selectedId: null, roomId: null, routeOn: false,
     gpsId: null, gpsWarned: false,
+    pvMul: 0,             // فهرس المضاعف الحالي في PV_MULTS
     preview: null,        // معاينة المسار بدون GPS: {dest, pts, cum, total, wps, pos, target, playing, raf, last, drawAt, statAt}
     live: null,           // {dest, pts:[[lat,lng]...], off, lastReroute, arrived} — المسار المتبقي أثناء التتبع الحي
     results: [], active: -1
@@ -21,7 +22,9 @@
   const REROUTE_M = 28;        // الانحراف عن المسار (م) الذي يستدعي إعادة التوجيه
   const REROUTE_GAP_MS = 4000; // أقل فاصل بين إعادتَي توجيه
   const ARRIVE_M = 12;         // المسافة المتبقية التي تُعدّ وصولاً
-  const PV_SPEED = 16;         // سرعة المعاينة اليدوية (م/ث) — أسرع من المشي ليُرى المسار كاملاً بسرعة
+  const PV_SPEED = 1.4;        // سرعة المعاينة الأساسية (م/ث) = مشي طبيعي
+  const PV_MULTS = [1, 5, 10]; // مضاعفات السرعة (1x مشي، 5x سريع، 10x أسرع)
+  const PV_JUMP = 14;          // سرعة الانتقال بزرّي السابق/التالي (م/ث) كي لا يطول الانتظار
   const MAX_ACC_M = 60;        // قراءات GPS أقل دقة من هذا لا تُحتسب انحرافاً
 
   const T = (o) => I18n.pick(o);          // اسم ثنائي اللغة: الإنجليزي إن وُجد وإلا العربي
@@ -472,11 +475,11 @@
     const pv = state.preview;
     if (!pv) return;
     pv.raf = 0;
-    const dt = Math.min(0.1, Math.max(0, (t - (pv.last || t)) / 1000));
+    const dt = Math.min(0.5, Math.max(0, (t - (pv.last || t)) / 1000)); // سقف 0.5ث: يتحمّل انخفاض معدل الإطارات دون قفزة بعد عودة التبويب
     pv.last = t;
     const goal = pv.playing ? pv.total : pv.target;
     if (goal != null) {
-      const step = PV_SPEED * dt, gap = goal - pv.pos;
+      const step = (pv.playing ? PV_SPEED * PV_MULTS[state.pvMul] : PV_JUMP) * dt, gap = goal - pv.pos;
       pv.pos = Math.abs(gap) <= step ? goal : pv.pos + Math.sign(gap) * step;
       if (pv.pos === goal) {
         pv.target = null;
@@ -498,6 +501,11 @@
   function pvAct(act) {
     const pv = state.preview;
     if (!pv) return;
+    if (act === 'pv-speed') {
+      state.pvMul = (state.pvMul + 1) % PV_MULTS.length;
+      pvSync(false);
+      return;
+    }
     if (act === 'pv-play') {
       if (pv.playing) pv.playing = false;
       else { if (pv.pos >= pv.total - 0.5) { pv.pos = 0; } pv.playing = true; pv.target = null; }
@@ -520,6 +528,7 @@
       b.setAttribute('aria-label', label); b.classList.toggle('is-on', pv.playing);
       if (b.classList.contains('mini__btn')) b.textContent = pv.playing ? '⏸' : '▶'; else b.textContent = (pv.playing ? '⏸ ' : '▶ ') + label;
     });
+    document.querySelectorAll('[data-act="pv-speed"]').forEach((b) => { b.textContent = PV_MULTS[state.pvMul] + 'x'; b.setAttribute('aria-label', tr('pv_speed', { x: PV_MULTS[state.pvMul] })); b.title = b.getAttribute('aria-label'); });
     updatePreviewInfo();
     if (rerender) updateLiveStats();
   }
@@ -545,6 +554,7 @@
     return `<div class="preview" role="group" aria-label="${esc(tr('pv_group'))}">
       <button class="pv-btn" data-act="pv-prev" type="button">⏮ ${esc(tr('pv_prev'))}</button>
       <button class="pv-btn pv-btn--play${pv.playing ? ' is-on' : ''}" data-act="pv-play" type="button" aria-label="${esc(play)}">${pv.playing ? '⏸ ' : '▶ '}${esc(play)}</button>
+      <button class="pv-btn pv-btn--speed" data-act="pv-speed" type="button" aria-label="${esc(tr('pv_speed', { x: PV_MULTS[state.pvMul] }))}" title="${esc(tr('pv_speed', { x: PV_MULTS[state.pvMul] }))}">${PV_MULTS[state.pvMul]}x</button>
       <button class="pv-btn" data-act="pv-next" type="button">${esc(tr('pv_next'))} ⏭</button>
     </div><div class="preview__info" id="pvInfo">${esc(tr('pv_step', { i: pvIndex() + 1, n: pv.wps.length }))}</div>`;
   }
