@@ -1,0 +1,554 @@
+{
+  "info": {
+    "id": "uok-demo",
+    "name": {
+      "ar": "جامعة كربلاء (تجريبي)",
+      "en": "University of Kerbala (Demo)"
+    },
+    "logo": null,
+    "primary_color": "#1a73e8",
+    "default_language": "ar",
+    "university_plan": "per_college",
+    "version": 2,
+    "mock_data": true
+  },
+  "bounds": {
+    "center": {
+      "lat": 32.5942,
+      "lng": 44.0447
+    },
+    "default_zoom": 18,
+    "southwest": {
+      "lat": 32.592,
+      "lng": 44.042
+    },
+    "northeast": {
+      "lat": 32.5965,
+      "lng": 44.0475
+    }
+  },
+  "buildings": [
+    {
+      "id": "b-gate",
+      "name": {
+        "ar": "البوابة الرئيسية",
+        "en": "Main Gate"
+      },
+      "category": "gate",
+      "image": null,
+      "location": {
+        "lat": 32.593,
+        "lng": 44.044
+      },
+      "entrance_node": "n-gate",
+      "subscription_status": "free",
+      "expires_at": null,
+      "features": {
+        "routing": true,
+        "indoor_floors": false,
+        "announcements": false,
+        "links": false,
+        "staff_directory": false,
+        "events": false
+      },
+      "floors": [],
+      "tags": [
+        "بوابة",
+        "مدخل"
+      ]
+    },
+    {
+      "id": "b-cs",
+      "name": {
+        "ar": "كلية علوم الحاسوب",
+        "en": "College of Computer Science"
+      },
+      "category": "college",
+      "image": null,
+      "location": {
+        "lat": 32.5942,
+        "lng": 44.0452
+      },
+      "entrance_node": "n-cs",
+      "subscription_status": "active",
+      "expires_at": "2027-06-30",
+      "features": {
+        "routing": true,
+        "indoor_floors": true,
+        "announcements": true,
+        "links": true,
+        "staff_directory": true,
+        "events": true
+      },
+      "floors": [
+        {
+          "level": 1,
+          "name": {
+            "ar": "الطابق الأول",
+            "en": "First Floor"
+          },
+          "rooms": [
+            {
+              "id": "cs-101",
+              "name": {
+                "ar": "قاعة 101",
+                "en": "Hall 101"
+              },
+              "number": "101",
+              "directions": {
+                "ar": "ادخل من البوابة الرئيسية للكلية، القاعة على يمينك بعد الاستعلامات",
+                "en": "Enter the main lobby; the hall is on your right after the reception desk"
+              },
+              "image": null
+            },
+            {
+              "id": "cs-lab1",
+              "name": {
+                "ar": "مختبر الشبكات",
+                "en": "Networks Lab"
+              },
+              "number": "L1",
+              "directions": {
+                "ar": "تابع الممر الأيسر حتى نهايته، المختبر في الجناح الشرقي",
+                "en": "Follow the left corridor to its end; the lab is in the east wing"
+              },
+              "image": null
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "name": {
+            "ar": "الطابق الثاني",
+            "en": "Second Floor"
+          },
+          "rooms": [
+            {
+              "id": "cs-201",
+              "name": {
+                "ar": "قاعة 201",
+                "en": "Hall 201"
+              },
+              "number": "201",
+              "directions": {
+                "ar": "اصعد الدرج على اليمين للطابق الثاني، القاعة أول باب على اليسار",
+                "en": "Take the stairs on the right to the second floor; first door on the left"
+              },
+              "image": null
+            },
+            {
+              "id": "cs-lab2",
+              "name": {
+                "ar": "مختبر البرمجة",
+                "en": "Programming Lab"
+              },
+              "number": "L2",
+              "directions": {
+                "ar": "اصعد الدرج على اليمين للطابق الثاني ثم اتجه يميناً نحو الجناح الغربي",
+                "en": "Take the stairs on the right to the second floor, then turn right toward the west wing"
+              },
+              "image": null
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "name": {
+            "ar": "الطابق الثالث",
+            "en": "Third Floor"
+          },
+          "rooms": [
+            {
+              "id": "cs-301",
+              "name": {
+                "ar": "قاعة المناقشات",
+                "en": "Seminar Room"
+              },
+              "number": "301",
+              "directions": {
+                "ar": "استخدم المصعد إلى الطابق الثالث، القاعة مقابل المصعد مباشرة",
+                "en": "Use the elevator to the third floor; the room is directly opposite"
+              },
+              "image": null
+            },
+            {
+              "id": "cs-dean",
+              "name": {
+                "ar": "مكتب العميد",
+                "en": "Dean Office"
+              },
+              "number": "302",
+              "directions": {
+                "ar": "اصعد للطابق الثالث، المكتب في نهاية الممر الرئيسي",
+                "en": "Go to the third floor; the office is at the end of the main corridor"
+              },
+              "image": null
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "كلية",
+        "حاسوب",
+        "مختبرات"
+      ]
+    },
+    {
+      "id": "b-eng",
+      "name": {
+        "ar": "كلية الهندسة",
+        "en": "College of Engineering"
+      },
+      "category": "college",
+      "image": null,
+      "location": {
+        "lat": 32.5948,
+        "lng": 44.0432
+      },
+      "entrance_node": "n-eng",
+      "subscription_status": "free",
+      "expires_at": null,
+      "features": {
+        "routing": true,
+        "indoor_floors": false,
+        "announcements": false,
+        "links": false,
+        "staff_directory": false,
+        "events": false
+      },
+      "floors": [
+        {
+          "level": 1,
+          "name": {
+            "ar": "الطابق الأول",
+            "en": "First Floor"
+          },
+          "rooms": [
+            {
+              "id": "eng-101",
+              "name": {
+                "ar": "قاعة 101",
+                "en": "Hall 101"
+              },
+              "number": "101",
+              "directions": {
+                "ar": "ادخل من الباب الرئيسي وتوجه يساراً",
+                "en": "Enter the main door and head left"
+              },
+              "image": null
+            },
+            {
+              "id": "eng-lab1",
+              "name": {
+                "ar": "مختبر الكهرباء",
+                "en": "Electrical Lab"
+              },
+              "number": "L1",
+              "directions": {
+                "ar": "الممر الأيمن، ثاني باب",
+                "en": "Right corridor, second door"
+              },
+              "image": null
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "name": {
+            "ar": "الطابق الثاني",
+            "en": "Second Floor"
+          },
+          "rooms": [
+            {
+              "id": "eng-201",
+              "name": {
+                "ar": "قاعة 201",
+                "en": "Hall 201"
+              },
+              "number": "201",
+              "directions": {
+                "ar": "اصعد الدرج في منتصف المبنى للطابق الثاني، القاعة على اليمين",
+                "en": "Take the central stairs to the second floor; the hall is on the right"
+              },
+              "image": null
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "كلية",
+        "هندسة"
+      ]
+    },
+    {
+      "id": "b-lib",
+      "name": {
+        "ar": "المكتبة المركزية",
+        "en": "Central Library"
+      },
+      "category": "library",
+      "image": null,
+      "location": {
+        "lat": 32.5954,
+        "lng": 44.0452
+      },
+      "entrance_node": "n-lib",
+      "subscription_status": "active",
+      "expires_at": "2026-06-30",
+      "features": {
+        "routing": true,
+        "indoor_floors": true,
+        "announcements": true,
+        "links": true,
+        "staff_directory": true,
+        "events": true
+      },
+      "floors": [
+        {
+          "level": 1,
+          "name": {
+            "ar": "الطابق الأرضي",
+            "en": "Ground Floor"
+          },
+          "rooms": [
+            {
+              "id": "lib-read",
+              "name": {
+                "ar": "قاعة المطالعة",
+                "en": "Reading Hall"
+              },
+              "number": "R1",
+              "directions": {
+                "ar": "ادخل من المدخل الرئيسي، القاعة أمامك مباشرة",
+                "en": "Enter the main entrance; the hall is straight ahead"
+              },
+              "image": null
+            },
+            {
+              "id": "lib-desk",
+              "name": {
+                "ar": "مكتب الاستعارة",
+                "en": "Lending Desk"
+              },
+              "number": "D1",
+              "directions": {
+                "ar": "على يسار المدخل مباشرة",
+                "en": "Immediately on the left of the entrance"
+              },
+              "image": null
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "name": {
+            "ar": "الطابق الأول",
+            "en": "First Floor"
+          },
+          "rooms": [
+            {
+              "id": "lib-arch",
+              "name": {
+                "ar": "الأرشيف والدوريات",
+                "en": "Archives & Periodicals"
+              },
+              "number": "A1",
+              "directions": {
+                "ar": "اصعد الدرج على اليسار للطابق الأول، الأرشيف في نهاية الممر",
+                "en": "Take the stairs on the left to the first floor; archives are at the end of the corridor"
+              },
+              "image": null
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "مكتبة",
+        "دراسة"
+      ]
+    },
+    {
+      "id": "b-caf",
+      "name": {
+        "ar": "الكافتيريا",
+        "en": "Cafeteria"
+      },
+      "category": "service",
+      "image": null,
+      "location": {
+        "lat": 32.5954,
+        "lng": 44.0464
+      },
+      "entrance_node": "n-caf",
+      "subscription_status": "locked",
+      "expires_at": null,
+      "features": {
+        "routing": false,
+        "indoor_floors": false,
+        "announcements": false,
+        "links": false,
+        "staff_directory": false,
+        "events": false
+      },
+      "floors": [],
+      "tags": [
+        "كافتيريا",
+        "طعام"
+      ]
+    }
+  ],
+  "graph_nodes": [
+    {
+      "id": "n-gate",
+      "lat": 32.593,
+      "lng": 44.044,
+      "type": "entrance",
+      "label": "البوابة الرئيسية"
+    },
+    {
+      "id": "n-j1",
+      "lat": 32.5936,
+      "lng": 44.0442,
+      "type": "junction",
+      "label": null
+    },
+    {
+      "id": "n-j2",
+      "lat": 32.5942,
+      "lng": 44.0442,
+      "type": "junction",
+      "label": null
+    },
+    {
+      "id": "n-cs",
+      "lat": 32.5942,
+      "lng": 44.045,
+      "type": "entrance",
+      "label": "مدخل كلية علوم الحاسوب"
+    },
+    {
+      "id": "n-j3",
+      "lat": 32.5948,
+      "lng": 44.0442,
+      "type": "junction",
+      "label": null
+    },
+    {
+      "id": "n-eng",
+      "lat": 32.5948,
+      "lng": 44.0434,
+      "type": "entrance",
+      "label": "مدخل كلية الهندسة"
+    },
+    {
+      "id": "n-j4",
+      "lat": 32.5954,
+      "lng": 44.0442,
+      "type": "junction",
+      "label": null
+    },
+    {
+      "id": "n-lib",
+      "lat": 32.5954,
+      "lng": 44.045,
+      "type": "entrance",
+      "label": "مدخل المكتبة المركزية"
+    },
+    {
+      "id": "n-j5",
+      "lat": 32.5954,
+      "lng": 44.0456,
+      "type": "junction",
+      "label": null
+    },
+    {
+      "id": "n-caf",
+      "lat": 32.5954,
+      "lng": 44.0462,
+      "type": "entrance",
+      "label": "مدخل الكافتيريا"
+    }
+  ],
+  "graph_edges": [
+    {
+      "id": "e-01",
+      "from": "n-gate",
+      "to": "n-j1",
+      "weight": 69.3,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-02",
+      "from": "n-j1",
+      "to": "n-j2",
+      "weight": 66.7,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-03",
+      "from": "n-j2",
+      "to": "n-cs",
+      "weight": 74.9,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-04",
+      "from": "n-j2",
+      "to": "n-j3",
+      "weight": 66.7,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-05",
+      "from": "n-j3",
+      "to": "n-eng",
+      "weight": 74.9,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-06",
+      "from": "n-j3",
+      "to": "n-j4",
+      "weight": 66.7,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-07",
+      "from": "n-j4",
+      "to": "n-lib",
+      "weight": 74.9,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-08",
+      "from": "n-lib",
+      "to": "n-j5",
+      "weight": 56.2,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-09",
+      "from": "n-j5",
+      "to": "n-caf",
+      "weight": 56.2,
+      "bidirectional": true,
+      "accessible": true
+    },
+    {
+      "id": "e-10",
+      "from": "n-cs",
+      "to": "n-lib",
+      "weight": 133.4,
+      "bidirectional": true,
+      "accessible": true
+    }
+  ]
+}
