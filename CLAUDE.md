@@ -38,9 +38,9 @@
 
 > ملفات `.gitkeep` في المجلدات الفارغة تُحذف تلقائياً عند وضع ملفات حقيقية فيها (اختياري).
 
-## ملخص مخطط البيانات (الإصدار 4)
+## ملخص مخطط البيانات (الإصدار 5)
 
-تفاصيله الكاملة في `README.md`. أقسام الملف: `info`, `bounds`, `buildings`, `graph_nodes`, `graph_edges`.
+تفاصيله الكاملة في `README.md`. أقسام الملف: `info`, `bounds`, `buildings`, `graph_nodes`, `graph_edges`, و`footprints` (اختياري، بصمات للمجسّمات ثلاثية الأبعاد؛ تُولَّد بـ `tools/osm-buildings.js`).
 
 - `info.university_plan`: `campus_wide` | `per_college`.
 - لكل بناية: `subscription_status` (`active`/`free`/`locked`)، `expires_at`، `features` (routing, indoor_floors, announcements, links, staff_directory, events)، `floors[].rooms[]`، `entrance_node`.

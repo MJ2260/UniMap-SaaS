@@ -140,6 +140,7 @@
         Object.keys(this._pending).forEach((id) => this._setData(id, this._pending[id]));
         this._pending = {};
         this._applyBase();
+        if (this._want3D) this._set3D(true);
         if (this._routeOn) this._startDash();
       });
     }
@@ -204,8 +205,11 @@
           dark: { type: 'raster', tiles: this.prov.tiles, tileSize: 256, maxzoom: 19, attribution: this.prov.attribution },
           satellite: { type: 'raster', tiles: SATELLITE.tiles, tileSize: 256, maxzoom: (this.tenant.info && this.tenant.info.satellite_max_zoom) || 18, attribution: SATELLITE.attribution },
           mask: { type: 'geojson', data: mask }, outline: { type: 'geojson', data: outline }, walk: { type: 'geojson', data: walk },
-          acc: { type: 'geojson', data: emptyFC() }, route: { type: 'geojson', data: emptyFC() }
+          acc: { type: 'geojson', data: emptyFC() }, route: { type: 'geojson', data: emptyFC() },
+          bld: { type: 'geojson', data: this._footprintsFC() }
         },
+        // إضاءة خفيفة من جهة الجنوب الغربي تُبرز جوانب المجسّمات وتظلّل الأخرى
+        light: { anchor: 'viewport', color: '#dbe8ff', intensity: 0.42, position: [1.2, 215, 38] },
         layers: [
           { id: 'bg', type: 'background', paint: { 'background-color': cssVar('--bg', '#0b1020') } },
           { id: 'base-dark', type: 'raster', source: 'dark', layout: visible('dark'), paint: this.prov.invert ? DARK_PAINT : {} },
@@ -213,6 +217,12 @@
           ...[0, 1, 2, 3].map((i) => ({ id: 'mask-' + i, type: 'fill', source: 'mask', filter: ['==', ['get', 'k'], i], paint: { 'fill-color': '#02040a', 'fill-opacity': 0.27, 'fill-antialias': false } })),
           { id: 'walk', type: 'line', source: 'walk', layout: line, paint: { 'line-color': '#ffffff', 'line-opacity': 0.14, 'line-width': 4 } },
           { id: 'outline', type: 'line', source: 'outline', paint: { 'line-color': '#6cb2ff', 'line-opacity': 0.55, 'line-width': 1.5, 'line-dasharray': [2.7, 4.7] } },
+          // مجسّمات البنايات (تظهر في وضع 3D فقط؛ الارتفاع مضروب بـ _k0..1 للنمو السلس). الوجهة والبداية بلون مميّز
+          { id: 'bld-3d', type: 'fill-extrusion', source: 'bld', layout: { visibility: 'none' }, paint: {
+            'fill-extrusion-color': ['case', ['==', ['get', 'sel'], 1], '#4da3ff', ['==', ['get', 'start'], 1], '#3ddc97',
+              ['interpolate', ['linear'], ['get', 'h'], 4, '#1f2a3d', 30, '#2c3e55']],
+            'fill-extrusion-height': 0, 'fill-extrusion-base': 0, 'fill-extrusion-opacity': 0.88, 'fill-extrusion-vertical-gradient': true } },
+          { id: 'bld-sel', type: 'line', source: 'bld', filter: ['==', ['get', 'sel'], 1], paint: { 'line-color': '#9fd0ff', 'line-width': 3, 'line-blur': 1.5, 'line-opacity': 0.9 } },
           { id: 'acc-fill', type: 'fill', source: 'acc', paint: { 'fill-color': '#4da3ff', 'fill-opacity': 0.1 } },
           { id: 'acc-line', type: 'line', source: 'acc', paint: { 'line-color': '#4da3ff', 'line-width': 1 } },
           { id: 'route-glow', type: 'line', source: 'route', layout: line, paint: { 'line-color': '#6cb2ff', 'line-opacity': 0.28, 'line-width': 12, 'line-blur': 3 } },
@@ -220,6 +230,38 @@
         ]
       };
     }
+
+    /** بصمات البنايات كـ GeoJSON: h = ارتفاع OSM أو 10م افتراضياً، sel/start لتمييز الوجهة ونقطة البداية */
+    _footprintsFC() {
+      const fps = (this.tenant && this.tenant.footprints) || [];
+      return { type: 'FeatureCollection', features: fps.filter((f) => f.ring && f.ring.length >= 4).map((f) => ({
+        type: 'Feature',
+        properties: { h: f.h > 0 ? f.h : 10, min: f.min || 0, sel: f.bid && f.bid === this.selectedId ? 1 : 0, start: f.bid && f.bid === this.startBuildingId && f.bid !== this.selectedId ? 1 : 0 },
+        geometry: { type: 'Polygon', coordinates: [f.ring.map((p) => [p[1], p[0]])] }
+      })) };
+    }
+    _refreshFootprints() { this._setData('bld', this._footprintsFC()); }
+
+    /** إظهار/إخفاء الارتفاعات بنمو سلس (0 ← 1 خلال 450ms)؛ عند 0 تُخفى الطبقة */
+    _set3D(on) {
+      this._want3D = !!on;
+      if (!this.loaded) return;
+      const m = this.map, to = on ? 1 : 0;
+      if (this._k === undefined) this._k = 0;
+      cancelAnimationFrame(this._kRaf);
+      if (on) m.setLayoutProperty('bld-3d', 'visibility', 'visible');
+      const from = this._k, t0 = performance.now(), D = 450;
+      const step = (t) => {
+        const p = Math.min(1, (t - t0) / D), e = p * p * (3 - 2 * p);
+        this._k = from + (to - from) * e;
+        m.setPaintProperty('bld-3d', 'fill-extrusion-height', ['*', ['get', 'h'], this._k]);
+        m.setPaintProperty('bld-3d', 'fill-extrusion-base', ['*', ['get', 'min'], this._k]);
+        if (p < 1) this._kRaf = requestAnimationFrame(step);
+        else if (!on) m.setLayoutProperty('bld-3d', 'visibility', 'none');
+      };
+      this._kRaf = requestAnimationFrame(step);
+    }
+    _sync3D() { this._set3D(this.navMode && this.tilt); }
 
     _setData(id, data) {
       const s = this.loaded && this.map.getSource(id);
@@ -319,6 +361,7 @@
         this.tilt = !this.tilt;
         this.map.easeTo({ pitch: this.tilt ? NAV.pitch : 0, duration: 600 });
         if (this.tilt) this._pauseUntil = 0;
+        this._sync3D();
         this._syncNav();
       });
       this._tiltBox = t.box; this._tiltBtn = t.btn;
@@ -359,6 +402,7 @@
       this.map.getContainer().classList.toggle('nav-active', !!on); // CSS يخفّف العلامات والأسماء أثناء الملاحة/المعاينة
       if (on) { this._navFresh = true; this.tilt = true; this.headingUp = true; this._pauseUntil = 0; }
       else this.map.easeTo({ pitch: 0, bearing: 0, duration: 600 });
+      this._sync3D();
       this._syncNav();
     }
 
@@ -420,10 +464,11 @@
         if (el) el.classList.toggle('is-selected', bid === id);
       });
       this._applyFocus();
+      this._refreshFootprints();
     }
 
     /** بناية نقطة البداية (إن كانت بناية) — تبقى واضحة مع الوجهة أثناء وضع الملاحة */
-    setStartBuilding(id) { this.startBuildingId = id; this._applyFocus(); }
+    setStartBuilding(id) { this.startBuildingId = id; this._applyFocus(); this._refreshFootprints(); }
 
     /** البداية والوجهة فقط تحملان .mk--focus (تبقيان بارزتين في وضع الملاحة؛ الباقي يُخفَّف بـ CSS) */
     _applyFocus() {
