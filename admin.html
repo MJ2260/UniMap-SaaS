@@ -58,12 +58,18 @@
             <div class="urlbox"><input id="qrUrl" type="text" dir="ltr" readonly><button id="btnCopy" class="btn" type="button">نسخ</button></div></div>
           <p id="qrWarn" class="warn" hidden></p>
           <button id="btnPng" class="btn btn--primary" type="button">⬇ تحميل PNG للطباعة</button>
+          <div class="field"><span>طباعة حرارية (Xprinter وما شابه، رول 80mm)</span>
+            <div class="urlbox"><input id="thCopies" type="number" min="1" max="100" value="1" inputmode="numeric" aria-label="عدد النسخ" style="max-width:90px"><button id="btnThermal" class="btn" type="button">🖨 طباعة حرارية 80mm</button></div>
+            <small class="muted">اختر عدد النسخ، ثم في نافذة الطباعة اختر الطابعة وورق 80mm وألغِ «الرؤوس والتذييلات». كل نسخة تُقصّ على حدة.</small></div>
           <small class="muted">الدقة 1240×1754 بكسل، مستوى تصحيح أخطاء عالٍ (H). اختبر المسح قبل الطباعة.</small>
         </div>
         <div class="qr__preview"><canvas id="qrCanvas" width="1240" height="1754" aria-label="معاينة الملصق"></canvas></div>
       </div>
     </section>
   </main>
+
+  <!-- قالب الطباعة الحرارية 80mm: مخفي على الشاشة ويظهر وحده عند الطباعة -->
+  <div id="thermal" aria-hidden="true"></div>
 
   <div id="toast" class="toast glass" role="status" hidden></div>
 

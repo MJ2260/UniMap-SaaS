@@ -13,6 +13,8 @@
     start: null,          // {nodeId, latlng, label, source: 'default'|'url'|'building'|'gps'}
     selectedId: null, roomId: null, routeOn: false,
     gpsId: null, gpsWarned: false,
+    hint: null,           // تلميح أعلى الشاشة: {key, params}
+    pickStart: false,     // وضع «اختر مكاني الحالي»: أول بناية تُختار تصير نقطة البداية
     pvMul: 0,             // فهرس المضاعف الحالي في PV_MULTS
     preview: null,        // معاينة المسار بدون GPS: {dest, pts, cum, total, wps, pos, target, playing, raf, last, drawAt, statAt}
     live: null,           // {dest, pts:[[lat,lng]...], off, lastReroute, arrived} — المسار المتبقي أثناء التتبع الحي
@@ -50,6 +52,35 @@
     el.hidden = false;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { el.hidden = true; }, ms || 4200);
+  }
+
+  /* ---------- تجربة البداية (Onboarding): تلميح علوي + بطاقة ترحيب ---------- */
+  function renderHint() {
+    const el = $('hintBar'), h = state.hint;
+    if (h && h.key === 'hint_start') h.params = { place: nodeLabel(state.start.nodeId) }; // يتبدّل مع اللغة
+    el.hidden = !h;
+    document.body.classList.toggle('has-hint', !!h);
+    if (h) $('hintText').textContent = tr(h.key, h.params);
+  }
+  function showHint(key, params) { state.hint = { key, params }; renderHint(); }
+  function hideHint() { state.hint = null; renderHint(); }
+  function hideWelcome() { $('welcome').hidden = true; }
+
+  const WELCOME_KEY = 'unimap-welcome-seen';
+  /** بطاقة الترحيب: مرة واحدة لكل جلسة متصفح كي لا تزعج (تخطي/اختيار يحفظانها) */
+  function maybeWelcome() {
+    try { if (sessionStorage.getItem(WELCOME_KEY)) return; } catch (e) { /* وضع خاص */ }
+    setTimeout(() => { if (!state.selectedId && state.gpsId === null && !state.pickStart) $('welcome').hidden = false; }, 700);
+  }
+  function closeWelcome() {
+    hideWelcome();
+    try { sessionStorage.setItem(WELCOME_KEY, '1'); } catch (e) { /* وضع خاص */ }
+  }
+  function startPickMode() {
+    closeWelcome();
+    state.pickStart = true;
+    showHint('hint_pick');
+    $('searchInput').focus();
   }
 
   /** إشعار حد الحرم: مرة واحدة ثم تهدئة 3 ثوانٍ كي لا يزعج المستخدم */
@@ -115,6 +146,8 @@
     syncPlanButtons();
     initStart(params.get('start'));
     initDestination(params.get('to'));
+    // الحالة 2: فتح مباشر بلا ?start= (ولا وجهة): بطاقة ترحيب تخيّر المستخدم بين اختيار مكانه أو GPS
+    if (state.start.source === 'default' && !params.get('to')) maybeWelcome();
   }
 
   /** هوية الجامعة: الاسم، الشعار، اللون (--accent)، عنوان الصفحة، وmanifest خاص بها */
@@ -197,7 +230,8 @@
       source = 'default';
     }
     setStart({ nodeId, source });
-    if (source === 'url' && !new URLSearchParams(location.search).get('to')) toast(tr('near_you', { place: nodeLabel(nodeId) }));
+    // الحالة 1: جاء من باركود (?start=) بلا وجهة: تلميح واضح أعلى الشاشة
+    if (source === 'url' && !new URLSearchParams(location.search).get('to')) showHint('hint_start', { place: nodeLabel(nodeId) });
   }
 
   /** اسم نقطة البداية بلغة الواجهة الحالية (يُحسب عند العرض كي يتبدّل مع اللغة) */
@@ -273,6 +307,16 @@
   function selectBuilding(id, roomId, opts) {
     const bld = bldById(id);
     if (!bld) return;
+    if (state.pickStart) {   // «اختر مكاني الحالي»: هذه البناية هي نقطة البداية لا الوجهة
+      state.pickStart = false;
+      if (state.gpsId !== null) stopGps(false);
+      setStart({ nodeId: bld.entrance_node, source: 'building' });
+      $('searchInput').value = ''; $('searchClear').hidden = true; hideResults();
+      state.view.flyTo([bld.location.lat, bld.location.lng], 18);
+      showHint('hint_start', { place: nodeLabel(bld.entrance_node) });
+      return;
+    }
+    hideHint(); hideWelcome();
     const same = state.selectedId === id;
     if (!same) { state.routeOn = false; state.live = null; exitPreview(true); state.view.clearRoute(); }
     state.selectedId = id;
@@ -573,6 +617,8 @@
     if (!navigator.geolocation) return toast(tr('gps_unsupported'), true);
     state.gpsWarned = false;
     exitPreview(false);
+    hideWelcome(); state.pickStart = false;
+    if (!state.selectedId) showHint('hint_gps'); // الحالة 3: GPS مفعّل ← اختر الوجهة مباشرة
     state.view.setNavMode(true); // ميل المنظور + تتبع الكاميرا + اتجاه الحركة للأمام
     state.gpsId = navigator.geolocation.watchPosition(onPosition, onGpsError, { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
     toast(tr('gps_locating'));
@@ -705,6 +751,7 @@
     if (u.searchParams.has('lang')) { u.searchParams.set('lang', I18n.lang); history.replaceState(null, '', u); }
     applyIdentity(state.tenant, state.tenantId);
     renderStartChip();
+    renderHint();
     state.view.refreshLayerLabels();
     syncGpsUI();
     state.view.renderBuildings(state.tenant.buildings, resolve, I18n.lang);
@@ -766,6 +813,10 @@
 
     document.querySelectorAll('.demo__opt').forEach((b) => b.addEventListener('click', () => setPlan(b.dataset.plan)));
     $('langBtn').addEventListener('click', () => setLanguage(I18n.other()));
+    $('hintClose').addEventListener('click', () => { hideHint(); state.pickStart = false; });
+    $('wlPick').addEventListener('click', startPickMode);
+    $('wlGps').addEventListener('click', () => { closeWelcome(); toggleGps(); });
+    $('wlSkip').addEventListener('click', closeWelcome);
     $('startChip').addEventListener('click', () => state.view.flyTo([state.start.latlng.lat, state.start.latlng.lng], 18));
     $('sheetClose').addEventListener('click', dismissSheet);
     $('backdrop').addEventListener('pointerdown', (e) => { e.preventDefault(); hideResults(); input.blur(); });

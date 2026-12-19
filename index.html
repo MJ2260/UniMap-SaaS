@@ -47,6 +47,24 @@
     </div>
   </header>
 
+  <!-- تلميح البداية (أعلى الشاشة): يبقى حتى يختار المستخدم وجهته أو يغلقه -->
+  <div id="hintBar" class="hint glass" role="status" hidden>
+    <span id="hintText"></span>
+    <button id="hintClose" class="icon-btn" type="button" aria-label="إغلاق" data-i18n-aria="aria_close">✕</button>
+  </div>
+
+  <!-- بطاقة الترحيب: تظهر عند فتح التطبيق مباشرة دون ?start= (خفيفة، بلا حجب للخريطة) -->
+  <section id="welcome" class="welcome glass" role="dialog" aria-labelledby="wlTitle" hidden>
+    <h2 id="wlTitle" data-i18n="wl_title">أهلاً بك! من أين تبدأ؟</h2>
+    <p data-i18n="wl_text">حدّد نقطة بدايتك لنرسم لك أقصر طريق إلى وجهتك.</p>
+    <div class="welcome__btns">
+      <button id="wlPick" class="btn btn--primary" type="button" data-i18n="wl_pick">📍 اختر مكاني الحالي</button>
+      <button id="wlGps" class="btn" type="button" data-i18n="wl_gps">🛰️ تفعيل GPS</button>
+    </div>
+    <p class="welcome__tip" data-i18n="wl_qr">يمكنك أيضاً مسح باركود أقرب بوابة في الجامعة.</p>
+    <button id="wlSkip" class="link-btn" type="button" data-i18n="wl_skip">تخطي</button>
+  </section>
+
   <div id="toast" class="toast glass" role="status" aria-live="polite" hidden></div>
 
   <!-- طبقة خلفية خفيفة تغلق البحث عند الضغط عليها -->

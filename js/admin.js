@@ -338,6 +338,51 @@
     }, 'image/png');
   }
 
+  /* ---------- طباعة حرارية 80mm ---------- */
+  /** QR أسود على أبيض بوحدات صحيحة البكسل (الطابعات الحرارية 203dpi: عرض 72mm ≈ 576 نقطة) → data URL */
+  function thermalQrDataUrl(url) {
+    const qr = qrcode(0, 'Q'); // Q: تصحيح كافٍ مع وحدات أكبر (أوضح للمسح على الورق الحراري)
+    qr.addData(url); qr.make();
+    const n = qr.getModuleCount(), cell = Math.max(4, Math.floor(480 / (n + 8))), size = cell * (n + 8);
+    const cv = document.createElement('canvas'); cv.width = cv.height = size;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = '#000';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) ctx.fillRect((c + 4) * cell, (r + 4) * cell, cell, cell);
+    return cv.toDataURL('image/png');
+  }
+
+  function printThermal() {
+    if (!window.qrcode) return toast('تعذّر تحميل مكتبة الباركود (تحقق من الاتصال بالإنترنت).');
+    const copies = Math.min(100, Math.max(1, parseInt($('thCopies').value, 10) || 1));
+    const url = qrUrl();
+    const info = state.data.info;
+    const startB = state.data.buildings.find((b) => b.slug === $('qrStart').value);
+    const toB = state.data.buildings.find((b) => b.slug === $('qrTo').value);
+    const place = startB ? nm(startB.name) : nm(info.name);
+    const initial = esc([...nm(info.name)][0] || 'U');
+    const logo = info.logo && /^[\w./-]+$/.test(info.logo) ? `<img class="rc__logo" src="${esc(info.logo)}" alt="">` : `<div class="rc__logo rc__logo--txt">${initial}</div>`;
+    const one = `<div class="rc">
+      ${logo}
+      <div class="rc__uni">${esc(nm(info.name))}</div>
+      <img class="rc__qr" src="${thermalQrDataUrl(url)}" alt="QR">
+      <div class="rc__lbl">${startB ? 'أنت هنا' : ''}</div>
+      <div class="rc__place">${esc(place)}</div>
+      ${toB ? `<div class="rc__to">الوجهة: ${esc(nm(toB.name))}</div>` : ''}
+      <div class="rc__txt">امسح الرمز لتحديد موقعك والتوجيه 3D</div>
+      <div class="rc__brand">UniMap</div>
+    </div>`;
+    $('thermal').innerHTML = one.repeat(copies);
+    // شعار لا يتحمّل (404): حرف الجامعة الأول بدلاً منه
+    $('thermal').querySelectorAll('img.rc__logo').forEach((im) => im.addEventListener('error', () => { const d = document.createElement('div'); d.className = 'rc__logo rc__logo--txt'; d.textContent = [...nm(info.name)][0] || 'U'; im.replaceWith(d); }));
+    document.body.classList.add('printing-thermal');
+    const done = () => { document.body.classList.remove('printing-thermal'); $('thermal').innerHTML = ''; window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
+    // ننتظر تحميل الصور (الشعار) لحظة قبل فتح نافذة الطباعة
+    const imgs = [...$('thermal').querySelectorAll('img')];
+    Promise.all(imgs.map((im) => im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; }))).then(() => setTimeout(() => window.print(), 50));
+  }
+
   async function copyUrl() {
     try { await navigator.clipboard.writeText($('qrUrl').value); toast('تم نسخ الرابط'); }
     catch (e) { $('qrUrl').select(); toast('حدّد الرابط وانسخه يدوياً (Ctrl+C)'); }
@@ -350,6 +395,7 @@
     $('btnExport').addEventListener('click', exportJson);
     $('btnReset').addEventListener('click', resetEdits);
     $('btnPng').addEventListener('click', downloadPng);
+    $('btnThermal').addEventListener('click', printThermal);
     $('btnCopy').addEventListener('click', copyUrl);
     ['qrStart', 'qrTo'].forEach((id) => $(id).addEventListener('change', renderQr));
     let t;

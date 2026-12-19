@@ -130,6 +130,24 @@ button { cursor: pointer; }
 .demo__opt.is-on { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; }
 
 /* ===== التنبيه ===== */
+/* تلميح البداية أعلى الشاشة + بطاقة الترحيب */
+.hint {
+  position: fixed; z-index: 1240; top: 122px; inset-inline: 0; margin-inline: auto; width: max-content; max-width: min(560px, calc(100% - 24px));
+  display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; border-radius: 16px;
+  font-size: 13px; font-weight: 600; line-height: 1.6; border-color: var(--accent-glow); animation: pop 0.25s ease;
+}
+.hint[hidden], .welcome[hidden] { display: none; }
+.hint .icon-btn { flex: none; width: 28px; height: 28px; }
+body.has-hint .toast { top: 182px; }
+.welcome {
+  position: fixed; z-index: 1350; inset-inline: 12px; bottom: max(16px, env(safe-area-inset-bottom)); margin-inline: auto; max-width: 420px;
+  padding: 18px 18px 12px; border-radius: 22px; text-align: center; animation: pop 0.3s ease;
+}
+.welcome h2 { margin: 0 0 4px; font-size: 18px; }
+.welcome p { margin: 0 0 12px; font-size: 13px; color: var(--muted); line-height: 1.6; }
+.welcome__btns { display: flex; gap: 8px; margin-bottom: 10px; }
+.welcome__btns .btn { flex: 1; height: 44px; font-size: 13.5px; }
+.welcome .welcome__tip { font-size: 12px; margin: 0 0 4px; }
 .toast {
   position: fixed; z-index: 1300; top: 128px; inset-inline: 0; margin-inline: auto; width: max-content; max-width: calc(100% - 32px);
   padding: 10px 18px; border-radius: 16px; font-size: 13.5px; font-weight: 600; text-align: center;
