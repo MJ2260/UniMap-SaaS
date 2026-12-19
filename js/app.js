@@ -64,6 +64,13 @@
   }
   function showHint(key, params) { state.hint = { key, params }; renderHint(); }
   function hideHint() { state.hint = null; renderHint(); }
+  /** placeholder البحث: نص «اختر مكانك» مع تمييز الشريط أثناء وضع اختيار البداية، وإلا نص البحث الأصلي */
+  function updatePlaceholder() {
+    const input = $('searchInput');
+    input.placeholder = state.pickStart ? tr('ph_pick') : tr('search_in', { name: T(state.tenant.info.name) });
+    document.querySelector('.search').classList.toggle('is-picking', !!state.pickStart);
+  }
+  function setPickStart(on) { state.pickStart = !!on; updatePlaceholder(); }
   function hideWelcome() { $('welcome').hidden = true; }
 
   const WELCOME_KEY = 'unimap-welcome-seen';
@@ -78,7 +85,7 @@
   }
   function startPickMode() {
     closeWelcome();
-    state.pickStart = true;
+    setPickStart(true);
     showHint('hint_pick');
     $('searchInput').focus();
   }
@@ -156,7 +163,7 @@
     const color = info.accent_color || info.primary_color; // primary_color: اسم قديم (v3)
     if (/^#[0-9a-f]{3,8}$/i.test(color || '')) document.documentElement.style.setProperty('--accent', color);
     document.title = `${name} — UniMap`;
-    $('searchInput').placeholder = tr('search_in', { name });
+    updatePlaceholder();
 
     const brand = $('brand');
     brand.title = name;
@@ -308,7 +315,7 @@
     const bld = bldById(id);
     if (!bld) return;
     if (state.pickStart) {   // «اختر مكاني الحالي»: هذه البناية هي نقطة البداية لا الوجهة
-      state.pickStart = false;
+      setPickStart(false);
       if (state.gpsId !== null) stopGps(false);
       setStart({ nodeId: bld.entrance_node, source: 'building' });
       $('searchInput').value = ''; $('searchClear').hidden = true; hideResults();
@@ -617,7 +624,7 @@
     if (!navigator.geolocation) return toast(tr('gps_unsupported'), true);
     state.gpsWarned = false;
     exitPreview(false);
-    hideWelcome(); state.pickStart = false;
+    hideWelcome(); setPickStart(false);
     if (!state.selectedId) showHint('hint_gps'); // الحالة 3: GPS مفعّل ← اختر الوجهة مباشرة
     state.view.setNavMode(true); // ميل المنظور + تتبع الكاميرا + اتجاه الحركة للأمام
     state.gpsId = navigator.geolocation.watchPosition(onPosition, onGpsError, { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
@@ -813,7 +820,7 @@
 
     document.querySelectorAll('.demo__opt').forEach((b) => b.addEventListener('click', () => setPlan(b.dataset.plan)));
     $('langBtn').addEventListener('click', () => setLanguage(I18n.other()));
-    $('hintClose').addEventListener('click', () => { hideHint(); state.pickStart = false; });
+    $('hintClose').addEventListener('click', () => { hideHint(); setPickStart(false); });
     $('wlPick').addEventListener('click', startPickMode);
     $('wlGps').addEventListener('click', () => { closeWelcome(); toggleGps(); });
     $('wlSkip').addEventListener('click', closeWelcome);

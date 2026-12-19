@@ -63,6 +63,10 @@ button { cursor: pointer; }
   position: relative; display: flex; align-items: center; gap: 10px;
   height: 52px; padding-inline: 16px; border-radius: 26px; z-index: 5;
 }
+.search.is-picking { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow), 0 0 22px var(--accent-glow); animation: pickPulse 1.6s ease-in-out infinite; }
+.search.is-picking input::placeholder { color: var(--accent-2); opacity: 1; font-weight: 700; }
+@keyframes pickPulse { 50% { box-shadow: 0 0 0 5px var(--accent-glow), 0 0 28px var(--accent-glow); } }
+@media (prefers-reduced-motion: reduce) { .search.is-picking { animation: none; } }
 .search__icon { color: var(--accent-2); flex: none; }
 .search input {
   flex: 1; min-width: 0; height: 100%; background: transparent; border: 0; outline: 0;
