@@ -140,6 +140,7 @@
         Object.keys(this._pending).forEach((id) => this._setData(id, this._pending[id]));
         this._pending = {};
         this._applyBase();
+        this._applyBldFilter();
         if (this._want3D) this._set3D(true);
         if (this._routeOn) this._startDash();
       });
@@ -239,6 +240,14 @@
         properties: { h: f.h > 0 ? f.h : 10, min: f.min || 0, sel: f.bid && f.bid === this.selectedId ? 1 : 0, start: f.bid && f.bid === this.startBuildingId && f.bid !== this.selectedId ? 1 : 0 },
         geometry: { type: 'Polygon', coordinates: [f.ring.map((p) => [p[1], p[0]])] }
       })) };
+    }
+    /** مع مسار نشط: مجسّمات البداية والوجهة فقط (لا تحجب المسار)؛ بلا مسار: كل المجسّمات. من لا بصمة له (بوابة/كراج) يُتجاهل */
+    _applyBldFilter() {
+      if (!this.loaded) return;
+      const on = !!this._routeOn;
+      if (this._bldFiltered === on) return;
+      this._bldFiltered = on;
+      this.map.setFilter('bld-3d', on ? ['any', ['==', ['get', 'sel'], 1], ['==', ['get', 'start'], 1]] : null);
     }
     _refreshFootprints() { this._setData('bld', this._footprintsFC()); }
 
@@ -513,6 +522,7 @@
       this._setData('route', { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: latlngs.map(lngLat) } }] });
       this._applyBase();
       this._routeOn = true; this._startDash();
+      this._applyBldFilter();
       if (noFit || this.navMode) return;
       const pts = latlngs.map(lngLat);
       const bb = pts.reduce((b, c) => b.extend(c), new maplibregl.LngLatBounds(pts[0], pts[0]));
@@ -522,6 +532,7 @@
 
     clearRoute() {
       this._routeOn = false; this._stopDash();
+      this._applyBldFilter();
       this._setData('route', emptyFC());
     }
 
